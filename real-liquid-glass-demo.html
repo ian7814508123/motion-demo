@@ -1,0 +1,2741 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Real Liquid Glass Lab — Optical Refraction, CSS 3D Breakdown & WebGL2 SDF smin</title>
+  <style>
+    :root {
+      --card-w: 320px;
+      --card-h: 340px;
+      --card-r: 42px;
+      --center-blur: 1.2px;
+      --rim-opacity: 0.75;
+      --rim-angle: 135deg;
+      --marquee-dur: 14s;
+      --bg-base: #070a0f;
+      --panel-bg: rgba(16, 20, 28, 0.72);
+      --panel-border: rgba(255, 255, 255, 0.14);
+      --accent: #ff5a26;
+      --mx: 50%;
+      --my: 50%;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: var(--bg-base);
+      color: #ffffff;
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Inter", "Segoe UI", sans-serif;
+      user-select: none;
+    }
+
+    /* =========================================================
+       1. BACKGROUND PRESETS (Typography / Vibrant Mesh / Grid)
+    ========================================================= */
+    .stage-bg {
+      position: fixed;
+      inset: 0;
+      z-index: 1;
+      overflow: hidden;
+      pointer-events: none;
+      background: #070a0f;
+    }
+
+    /* Preset 1: Kinetic Typography (Matches Video) */
+    .bg-typography {
+      position: absolute;
+      inset: -12% 0;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: 2px;
+    }
+
+    .marquee-row {
+      display: flex;
+      width: max-content;
+      white-space: nowrap;
+      font-size: clamp(78px, 11vw, 128px);
+      font-weight: 900;
+      line-height: 0.88;
+      letter-spacing: -0.045em;
+      will-change: transform;
+      animation: marquee-left var(--marquee-dur) linear infinite;
+    }
+
+    .marquee-row.rev {
+      animation: marquee-right calc(var(--marquee-dur) * 1.15) linear infinite;
+    }
+
+    .marquee-row.paused {
+      animation-play-state: paused;
+    }
+
+    .c-orange { color: #ff5733; }
+    .c-blue   { color: #a8c7fa; }
+    .c-white  { color: #f4f7fb; }
+    .c-muted  { color: #243041; }
+
+    @keyframes marquee-left {
+      0%   { transform: translate3d(0, 0, 0); }
+      100% { transform: translate3d(-50%, 0, 0); }
+    }
+    @keyframes marquee-right {
+      0%   { transform: translate3d(-50%, 0, 0); }
+      100% { transform: translate3d(0, 0, 0); }
+    }
+
+    /* Preset 2: Vibrant Mesh */
+    .bg-mesh {
+      position: absolute;
+      inset: 0;
+      display: none;
+      background:
+        radial-gradient(circle at 22% 30%, rgba(255, 87, 51, 0.88) 0%, transparent 45%),
+        radial-gradient(circle at 76% 24%, rgba(62, 146, 255, 0.85) 0%, transparent 48%),
+        radial-gradient(circle at 52% 78%, rgba(188, 78, 255, 0.78) 0%, transparent 46%),
+        radial-gradient(circle at 82% 76%, rgba(45, 226, 230, 0.72) 0%, transparent 40%),
+        #090d16;
+    }
+    .bg-mesh .orb-track {
+      position: absolute;
+      inset: -15%;
+      background-image:
+        repeating-linear-gradient(125deg, rgba(255,255,255,0.16) 0px, rgba(255,255,255,0.16) 2px, transparent 2px, transparent 58px),
+        repeating-linear-gradient(35deg, rgba(255,90,38,0.22) 0px, rgba(255,90,38,0.22) 14px, transparent 14px, transparent 110px);
+      animation: mesh-drift 18s ease-in-out infinite alternate;
+    }
+    @keyframes mesh-drift {
+      0%   { transform: translate3d(-3%, -2%, 0) rotate(0deg); }
+      100% { transform: translate3d(3%, 2%, 0) rotate(6deg); }
+    }
+
+    /* Preset 3: High-Contrast Grid */
+    .bg-grid {
+      position: absolute;
+      inset: 0;
+      display: none;
+      background-color: #080c14;
+      background-image:
+        linear-gradient(to right, rgba(168, 199, 250, 0.22) 2px, transparent 2px),
+        linear-gradient(to bottom, rgba(168, 199, 250, 0.22) 2px, transparent 2px),
+        linear-gradient(to right, rgba(255, 87, 51, 0.14) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(255, 87, 51, 0.14) 1px, transparent 1px);
+      background-size: 96px 96px, 96px 96px, 24px 24px, 24px 24px;
+      animation: grid-pan 16s linear infinite;
+    }
+    .bg-grid::after {
+      content: "";
+      position: absolute;
+      inset: -30%;
+      background:
+        radial-gradient(circle at 35% 45%, rgba(255, 87, 51, 0.65) 0 110px, transparent 112px),
+        radial-gradient(circle at 65% 55%, rgba(92, 178, 255, 0.65) 0 130px, transparent 132px),
+        linear-gradient(45deg, transparent 46%, rgba(255, 255, 255, 0.35) 46.5%, rgba(255, 255, 255, 0.35) 48%, transparent 48.5%);
+    }
+    @keyframes grid-pan {
+      0%   { background-position: 0 0, 0 0, 0 0, 0 0; }
+      100% { background-position: 96px 96px, 96px 96px, 96px 96px, 96px 96px; }
+    }
+
+    .stage-bg[data-preset="typography"] .bg-typography { display: flex; }
+    .stage-bg[data-preset="typography"] .bg-mesh,
+    .stage-bg[data-preset="typography"] .bg-grid { display: none; }
+
+    .stage-bg[data-preset="mesh"] .bg-typography,
+    .stage-bg[data-preset="mesh"] .bg-grid { display: none; }
+    .stage-bg[data-preset="mesh"] .bg-mesh { display: block; }
+
+    .stage-bg[data-preset="grid"] .bg-typography,
+    .stage-bg[data-preset="grid"] .bg-mesh { display: none; }
+    .stage-bg[data-preset="grid"] .bg-grid { display: block; }
+
+    /* =========================================================
+       2. TOP MODE BAR & HEADLINE
+    ========================================================= */
+    .top-chrome {
+      position: fixed;
+      top: 16px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 60;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+      width: min(96vw, 980px);
+      pointer-events: none;
+    }
+
+    .mode-bar {
+      pointer-events: auto;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 6px;
+      padding: 6px;
+      border-radius: 999px;
+      background: rgba(14, 18, 26, 0.78);
+      backdrop-filter: blur(18px) saturate(160%);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      box-shadow: 0 12px 40px rgba(0, 0, 0, 0.5);
+    }
+
+    .mode-btn {
+      border: none;
+      background: transparent;
+      color: rgba(255, 255, 255, 0.72);
+      padding: 8px 15px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+      white-space: nowrap;
+    }
+    .mode-btn:hover {
+      color: #fff;
+      background: rgba(255, 255, 255, 0.08);
+    }
+    .mode-btn.active {
+      background: #ffffff;
+      color: #090d14;
+      box-shadow: 0 4px 14px rgba(255, 255, 255, 0.25);
+    }
+
+    .hero-caption {
+      text-align: center;
+      font-size: clamp(16px, 2.2vw, 22px);
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      text-shadow: 0 4px 20px rgba(0, 0, 0, 0.85);
+      padding: 4px 14px;
+      border-radius: 999px;
+      background: rgba(7, 10, 15, 0.42);
+      backdrop-filter: blur(8px);
+    }
+    .hero-caption span.sub {
+      display: block;
+      font-size: 12px;
+      font-weight: 500;
+      color: rgba(255, 255, 255, 0.68);
+      margin-top: 2px;
+    }
+
+    /* Engine capability warning pill */
+    .compat-badge {
+      pointer-events: auto;
+      font-size: 11px;
+      font-weight: 600;
+      padding: 4px 11px;
+      border-radius: 999px;
+      background: rgba(255, 90, 38, 0.18);
+      border: 1px solid rgba(255, 90, 38, 0.45);
+      color: #ffb89e;
+      display: none;
+    }
+    .compat-badge.visible { display: inline-flex; align-items: center; gap: 6px; }
+
+    /* =========================================================
+       3. MAIN INTERACTIVE STAGE
+    ========================================================= */
+    .stage {
+      position: fixed;
+      inset: 0;
+      z-index: 20;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 90px 24px 84px;
+      perspective: 1400px;
+    }
+
+    .cards-arena {
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: clamp(24px, 5vw, 68px);
+      transition: all 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+      transform-style: preserve-3d;
+    }
+
+    .card-slot {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 14px;
+      transition: transform 0.65s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.45s ease;
+      transform-style: preserve-3d;
+    }
+
+    .slot-badge {
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      padding: 5px 12px;
+      border-radius: 999px;
+      backdrop-filter: blur(10px);
+    }
+    .slot-badge.fake {
+      background: rgba(255, 255, 255, 0.1);
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      color: rgba(255, 255, 255, 0.72);
+    }
+    .slot-badge.real {
+      background: #ff5a26;
+      color: #ffffff;
+      box-shadow: 0 6px 20px rgba(255, 90, 38, 0.45);
+    }
+
+    /* =========================================================
+       4. PLAYER CARD SHARED UI ("Slow Refraction — Mira Vale")
+    ========================================================= */
+    .player-card {
+      position: relative;
+      width: var(--card-w);
+      height: var(--card-h);
+      border-radius: var(--card-r);
+      transform-style: preserve-3d;
+    }
+
+    .card-content {
+      position: relative;
+      z-index: 5;
+      width: 100%;
+      height: 100%;
+      padding: 26px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      pointer-events: auto;
+    }
+
+    .track-header {
+      display: flex;
+      align-items: center;
+      gap: 15px;
+    }
+
+    .album-art {
+      width: 66px;
+      height: 66px;
+      border-radius: 16px;
+      background: linear-gradient(180deg, #ff7e3e 0%, #e03d19 58%, #6d1409 100%);
+      position: relative;
+      overflow: hidden;
+      flex-shrink: 0;
+      box-shadow: 0 10px 22px rgba(0, 0, 0, 0.38), inset 0 1px 1px rgba(255, 255, 255, 0.42);
+    }
+    .album-art::before {
+      content: "";
+      position: absolute;
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      background: #fff4e8;
+      top: 17px;
+      left: 14px;
+      box-shadow: 0 0 14px rgba(255, 238, 195, 0.85);
+    }
+    .album-art::after {
+      content: "";
+      position: absolute;
+      inset: 52% 0 0 0;
+      background: repeating-linear-gradient(
+        180deg,
+        transparent 0px,
+        transparent 4px,
+        rgba(32, 6, 4, 0.88) 4px,
+        rgba(32, 6, 4, 0.88) 7px
+      );
+    }
+
+    .track-meta h2 {
+      font-size: 19px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      color: #ffffff;
+      text-shadow: 0 2px 10px rgba(0, 0, 0, 0.4);
+    }
+    .track-meta p {
+      font-size: 14px;
+      font-weight: 500;
+      color: rgba(255, 255, 255, 0.78);
+      margin-top: 2px;
+      text-shadow: 0 1px 6px rgba(0, 0, 0, 0.4);
+    }
+
+    .player-controls {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .progress-wrap {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .progress-bar {
+      width: 100%;
+      height: 16px;
+      display: flex;
+      align-items: center;
+      cursor: pointer;
+      position: relative;
+    }
+    .progress-track {
+      width: 100%;
+      height: 5px;
+      background: rgba(255, 255, 255, 0.28);
+      border-radius: 999px;
+      position: relative;
+    }
+    .progress-fill {
+      width: 36%;
+      height: 100%;
+      background: #ffffff;
+      border-radius: 999px;
+      position: relative;
+    }
+    .progress-thumb {
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      background: #ffffff;
+      position: absolute;
+      right: -7px;
+      top: 50%;
+      transform: translateY(-50%);
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.45);
+      transition: transform 0.15s ease;
+    }
+    .progress-bar:hover .progress-thumb {
+      transform: translateY(-50%) scale(1.22);
+    }
+
+    .time-row {
+      display: flex;
+      justify-content: space-between;
+      font-size: 12.5px;
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+      color: rgba(255, 255, 255, 0.9);
+      text-shadow: 0 1px 4px rgba(0, 0, 0, 0.55);
+    }
+
+    .transport-row {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 34px;
+    }
+
+    .btn-skip {
+      width: 34px;
+      height: 34px;
+      border: none;
+      background: transparent;
+      color: #ffffff;
+      display: grid;
+      place-items: center;
+      cursor: pointer;
+      filter: drop-shadow(0 2px 6px rgba(0, 0, 0, 0.45));
+      transition: transform 0.18s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.18s;
+    }
+    .btn-skip:hover { transform: scale(1.14); }
+    .btn-skip:active { transform: scale(0.92); }
+
+    .btn-play {
+      width: 50px;
+      height: 50px;
+      border-radius: 50%;
+      border: none;
+      background: #ffffff;
+      color: #090d14;
+      display: grid;
+      place-items: center;
+      cursor: pointer;
+      box-shadow: 0 8px 22px rgba(0, 0, 0, 0.38);
+      transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .btn-play:hover { transform: scale(1.07); }
+    .btn-play:active { transform: scale(0.93); }
+
+    /* =========================================================
+       5. FAKE CSS BLUR CARD & 3D EXPLODED BREAKDOWN LAYERS
+    ========================================================= */
+    .fake-card-shell {
+      position: relative;
+      width: var(--card-w);
+      height: var(--card-h);
+      transform-style: preserve-3d;
+      transition: transform 0.8s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .fake-layer {
+      position: absolute;
+      inset: 0;
+      border-radius: var(--card-r);
+      transition: transform 0.8s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.6s ease;
+      transform-style: preserve-3d;
+    }
+
+    .fake-layer-blur {
+      backdrop-filter: blur(24px);
+      -webkit-backdrop-filter: blur(24px);
+      z-index: 1;
+    }
+
+    .fake-layer-bg {
+      background: rgba(255, 255, 255, 0.13);
+      z-index: 2;
+    }
+
+    .fake-layer-border {
+      border: 1.5px solid rgba(255, 255, 255, 0.35);
+      box-shadow: 0 24px 54px rgba(0, 0, 0, 0.42);
+      z-index: 3;
+      pointer-events: none;
+    }
+
+    .code-tag {
+      position: absolute;
+      left: -18px;
+      top: 50%;
+      transform: translate(-100%, -50%);
+      padding: 6px 11px;
+      border-radius: 8px;
+      background: rgba(10, 14, 22, 0.88);
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      font-family: "JetBrains Mono", "Fira Code", ui-monospace, monospace;
+      font-size: 12px;
+      color: #a8c7fa;
+      white-space: nowrap;
+      opacity: 0;
+      pointer-events: none;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.55);
+      transition: opacity 0.45s ease 0.15s, transform 0.65s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .code-tag::after {
+      content: "";
+      position: absolute;
+      right: -18px;
+      top: 50%;
+      width: 18px;
+      height: 1px;
+      background: rgba(255, 255, 255, 0.45);
+    }
+
+    /* Mode: 3D Exploded */
+    body[data-mode="exploded"] .fake-card-shell {
+      transform: rotateX(54deg) rotateY(12deg) rotateZ(-26deg) scale(0.86);
+    }
+    body[data-mode="exploded"] .fake-layer-blur {
+      transform: translateZ(-78px);
+      box-shadow: 0 30px 60px rgba(0, 0, 0, 0.5);
+      border: 1px dashed rgba(255, 255, 255, 0.18);
+    }
+    body[data-mode="exploded"] .fake-layer-bg {
+      transform: translateZ(0px);
+      box-shadow: 0 18px 40px rgba(0, 0, 0, 0.35);
+    }
+    body[data-mode="exploded"] .fake-layer-border {
+      transform: translateZ(82px);
+      border: 2px solid rgba(255, 255, 255, 0.85);
+      box-shadow: 0 0 22px rgba(255, 255, 255, 0.2);
+    }
+    body[data-mode="exploded"] .code-tag {
+      opacity: 1;
+      transform: translate(-106%, -50%) rotateZ(26deg) rotateX(-38deg);
+    }
+
+    /* =========================================================
+       6. REAL LIQUID GLASS CARD (SVG SDF + Pointer Tilt + Rim)
+    ========================================================= */
+    .real-glass-surface {
+      position: relative;
+      width: var(--card-w);
+      height: var(--card-h);
+      border-radius: var(--card-r);
+      cursor: grab;
+      touch-action: none;
+
+      /* SVG Dual-Grayscale SDF Refraction + Center Frost Blur */
+      backdrop-filter: url(#real-glass-card-filter) blur(var(--center-blur)) saturate(138%);
+      -webkit-backdrop-filter: url(#real-glass-card-filter) blur(var(--center-blur)) saturate(138%);
+
+      background: radial-gradient(
+        130% 130% at var(--mx) var(--my),
+        rgba(255, 255, 255, 0.14) 0%,
+        rgba(255, 255, 255, 0.025) 55%,
+        rgba(255, 255, 255, 0.07) 100%
+      );
+
+      box-shadow:
+        0 28px 65px rgba(0, 0, 0, 0.58),
+        inset 0 -10px 26px rgba(0, 0, 0, 0.25);
+
+      will-change: transform;
+    }
+    .real-glass-surface:active {
+      cursor: grabbing;
+    }
+
+    /* Dynamic Fresnel Specular Rim Layer */
+    .real-glass-rim {
+      position: absolute;
+      inset: 0;
+      border-radius: inherit;
+      padding: 1.6px;
+      pointer-events: none;
+      z-index: 8;
+      opacity: var(--rim-opacity);
+      background: conic-gradient(
+        from var(--rim-angle),
+        rgba(255, 255, 255, 0.92) 0deg,
+        rgba(170, 220, 255, 0.45) 42deg,
+        rgba(255, 255, 255, 0.06) 115deg,
+        rgba(255, 160, 120, 0.24) 170deg,
+        rgba(140, 210, 255, 0.72) 210deg,
+        rgba(255, 255, 255, 0.08) 295deg,
+        rgba(255, 255, 255, 0.92) 360deg
+      );
+      -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+      -webkit-mask-composite: xor;
+      mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+      mask-composite: exclude;
+    }
+
+    /* Inner secondary glow */
+    .real-glass-sheen {
+      position: absolute;
+      inset: 0;
+      border-radius: inherit;
+      pointer-events: none;
+      z-index: 4;
+      box-shadow:
+        inset 2px 2px 6px rgba(255, 255, 255, 0.35),
+        inset -2px -2px 8px rgba(130, 195, 255, 0.25);
+    }
+
+    .drag-hint {
+      position: absolute;
+      bottom: -28px;
+      left: 50%;
+      transform: translateX(-50%);
+      font-size: 11.5px;
+      color: rgba(255, 255, 255, 0.6);
+      white-space: nowrap;
+      pointer-events: none;
+    }
+
+    /* =========================================================
+       7. MODE 3: UI COMPONENTS SHOWCASE (Dual-Mode Tap vs Glass Slide)
+    ========================================================= */
+    .components-rack {
+      display: none;
+      flex-direction: column;
+      gap: 18px;
+      width: 356px;
+    }
+
+    body[data-mode="components"] .fake-slot {
+      display: none;
+    }
+    body[data-mode="components"] .components-rack {
+      display: flex;
+    }
+    body[data-mode="components"] .real-slot {
+      transform: scale(1.01);
+    }
+
+    .telemetry-pill {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 8px 13px;
+      border-radius: 14px;
+      background: rgba(12, 16, 24, 0.72);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      backdrop-filter: blur(14px);
+      font-size: 11.5px;
+      color: rgba(255, 255, 255, 0.85);
+    }
+    .telemetry-badge {
+      font-family: ui-monospace, monospace;
+      font-size: 10.5px;
+      font-weight: 700;
+      padding: 3px 8px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.12);
+      color: #a8c7fa;
+      transition: background 0.2s, color 0.2s;
+    }
+    .telemetry-badge[data-state="tap"] { background: rgba(77, 162, 255, 0.25); color: #7cc0ff; }
+    .telemetry-badge[data-state="drag"] { background: rgba(255, 90, 38, 0.28); color: #ff9c7a; }
+    .telemetry-badge[data-state="deform"] { background: rgba(255, 69, 58, 0.36); color: #ffb3ae; }
+
+    .comp-group {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .comp-label {
+      display: flex;
+      justify-content: space-between;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: rgba(255, 255, 255, 0.75);
+      text-shadow: 0 2px 8px rgba(0, 0, 0, 0.8);
+    }
+    .comp-label span.hint {
+      text-transform: none;
+      letter-spacing: 0;
+      font-weight: 500;
+      color: rgba(255, 255, 255, 0.55);
+    }
+
+    /* iOS 26 Segmented Control: [Icon | 最近項目 | 已共享 | 瀏覽] */
+    .lg-segment {
+      position: relative;
+      width: 336px;
+      height: 54px;
+      border-radius: 999px;
+      padding: 4px;
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      align-items: center;
+      touch-action: none;
+      backdrop-filter: url(#real-glass-seg-track) blur(10px) saturate(145%);
+      -webkit-backdrop-filter: url(#real-glass-seg-track) blur(10px) saturate(145%);
+      background: rgba(34, 36, 42, 0.76);
+      box-shadow:
+        inset 0 0 0 1px rgba(255, 255, 255, 0.16),
+        inset 0 2px 8px rgba(0, 0, 0, 0.4),
+        0 14px 32px rgba(0, 0, 0, 0.45);
+    }
+    .lg-segment-thumb {
+      position: absolute;
+      left: 4px;
+      top: 4px;
+      width: 82px;
+      height: 46px;
+      border-radius: 999px;
+      pointer-events: none;
+      z-index: 1;
+      will-change: transform, border-radius;
+      --seg-lift: 0;
+      background: rgba(255, 255, 255, calc(0.14 - 0.09 * var(--seg-lift)));
+      box-shadow:
+        0 calc(4px + 10px * var(--seg-lift)) calc(12px + 18px * var(--seg-lift)) rgba(0, 0, 0, calc(0.2 + 0.32 * var(--seg-lift))),
+        inset 0 0 0 calc(1px + 0.4px * var(--seg-lift)) rgba(255, 255, 255, calc(0.12 + 0.52 * var(--seg-lift))),
+        inset 1px 1.5px 4px rgba(255, 255, 255, calc(0.05 + 0.65 * var(--seg-lift)));
+    }
+    .lg-segment[data-lifted="true"] .lg-segment-thumb {
+      z-index: 4;
+      backdrop-filter: url(#real-glass-seg-thumb) blur(0.4px) saturate(175%);
+      -webkit-backdrop-filter: url(#real-glass-seg-thumb) blur(0.4px) saturate(175%);
+    }
+    .lg-segment-btn {
+      position: relative;
+      z-index: 2;
+      border: none;
+      background: transparent;
+      color: rgba(255, 255, 255, 0.78);
+      font-size: 13px;
+      font-weight: 600;
+      height: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: color 0.2s;
+      pointer-events: none;
+    }
+    .lg-segment-btn.active {
+      color: #4da2ff;
+      text-shadow: 0 1px 8px rgba(77, 162, 255, 0.35);
+    }
+
+    /* iOS 26 VPN Switch (Opaque Tap vs Transparent Glass Slide + Boundary Deform) */
+    .switch-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      padding: 10px 14px;
+      border-radius: 18px;
+      background: rgba(28, 30, 36, 0.68);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      backdrop-filter: blur(12px);
+    }
+    .vpn-label {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 14px;
+      font-weight: 600;
+    }
+    .vpn-icon {
+      width: 28px;
+      height: 28px;
+      border-radius: 8px;
+      background: linear-gradient(135deg, #2d7dff, #1449b8);
+      display: grid;
+      place-items: center;
+      font-size: 13px;
+      box-shadow: inset 0 1px 1px rgba(255,255,255,0.4);
+    }
+    .vpn-status {
+      font-size: 11px;
+      color: rgba(255, 255, 255, 0.56);
+      font-weight: 500;
+    }
+
+    .lg-switch {
+      position: relative;
+      width: 68px;
+      height: 34px;
+      border-radius: 999px;
+      border: none;
+      background: #3a3a3f;
+      box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.12), inset 0 2px 5px rgba(0,0,0,0.45);
+      cursor: pointer;
+      touch-action: none;
+      transition: background 0.25s ease;
+      flex-shrink: 0;
+    }
+    .lg-switch[aria-checked="true"] {
+      background: #34c759;
+    }
+    .lg-switch-knob {
+      position: absolute;
+      top: 3px;
+      left: 3px;
+      width: 38px;
+      height: 28px;
+      border-radius: 999px;
+      pointer-events: none;
+      --sw-lift: 0;
+      will-change: transform, border-radius;
+      background: rgba(255, 255, 255, calc(0.06 + 0.08 * var(--sw-lift)));
+      box-shadow:
+        0 calc(2px + 8px * var(--sw-lift)) calc(6px + 14px * var(--sw-lift)) rgba(0, 0, 0, calc(0.32 + 0.25 * var(--sw-lift))),
+        inset 0 0 0 calc(0.6px + 0.8px * var(--sw-lift)) rgba(255, 255, 255, calc(0.2 + 0.65 * var(--sw-lift))),
+        inset 1px 1.5px 3px rgba(255, 255, 255, calc(0.15 + 0.65 * var(--sw-lift)));
+    }
+    .lg-switch[data-lifted="true"] .lg-switch-knob {
+      backdrop-filter: url(#real-glass-knob) blur(0.4px) saturate(165%);
+      -webkit-backdrop-filter: url(#real-glass-knob) blur(0.4px) saturate(165%);
+    }
+    .lg-switch-face {
+      position: absolute;
+      inset: 0;
+      border-radius: inherit;
+      background: linear-gradient(180deg, #b8b8be 0%, #98989f 100%);
+      box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.7);
+      opacity: calc(1 - 0.96 * var(--sw-lift));
+      pointer-events: none;
+    }
+
+    /* Liquid Glass Slider (White Knob at Rest -> Glass Slide on Drag + Boundary Stretch) */
+    .lg-slider-box {
+      padding: 14px 16px;
+      border-radius: 18px;
+      background: rgba(28, 30, 36, 0.68);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      backdrop-filter: blur(12px);
+    }
+    .lg-slider {
+      position: relative;
+      width: 100%;
+      height: 36px;
+      display: flex;
+      align-items: center;
+      touch-action: none;
+      cursor: pointer;
+    }
+    .lg-slider-track {
+      position: relative;
+      width: 100%;
+      height: 7px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.18);
+      overflow: hidden;
+    }
+    .lg-slider-fill {
+      height: 100%;
+      width: 58%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #3b82f6, #60a5fa);
+    }
+    .lg-slider-knob {
+      position: absolute;
+      top: 50%;
+      left: 0;
+      width: 34px;
+      height: 24px;
+      border-radius: 999px;
+      pointer-events: none;
+      --sl-lift: 0;
+      will-change: transform, border-radius;
+      background: rgba(255, 255, 255, calc(0.06 + 0.08 * var(--sl-lift)));
+      box-shadow:
+        0 calc(3px + 8px * var(--sl-lift)) calc(8px + 14px * var(--sl-lift)) rgba(0, 0, 0, calc(0.35 + 0.2 * var(--sl-lift))),
+        inset 0 0 0 calc(0.8px + 0.6px * var(--sl-lift)) rgba(255, 255, 255, calc(0.3 + 0.55 * var(--sl-lift))),
+        inset 1px 1.5px 4px rgba(255, 255, 255, calc(0.2 + 0.6 * var(--sl-lift)));
+    }
+    .lg-slider[data-lifted="true"] .lg-slider-knob {
+      backdrop-filter: url(#real-glass-slider-knob) blur(0.3px) saturate(175%);
+      -webkit-backdrop-filter: url(#real-glass-slider-knob) blur(0.3px) saturate(175%);
+    }
+    .lg-slider-face {
+      position: absolute;
+      inset: 0;
+      border-radius: inherit;
+      background: linear-gradient(180deg, #ffffff 0%, #e4e6eb 100%);
+      opacity: calc(1 - 0.95 * var(--sl-lift));
+      pointer-events: none;
+    }
+
+    /* Pressable Liquid Glass Pill Button */
+    .lg-pill-btn {
+      position: relative;
+      width: 240px;
+      height: 50px;
+      border-radius: 999px;
+      border: none;
+      color: #ffffff;
+      font-size: 14.5px;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+      cursor: pointer;
+      backdrop-filter: url(#real-glass-pill) blur(1px) saturate(150%);
+      -webkit-backdrop-filter: url(#real-glass-pill) blur(1px) saturate(150%);
+      background: radial-gradient(circle 120px at var(--btn-x, 50%) var(--btn-y, 50%), rgba(255,255,255,0.28), rgba(255,255,255,0.06));
+      box-shadow:
+        0 14px 32px rgba(0, 0, 0, 0.45),
+        inset 0 0 0 1.2px rgba(255, 255, 255, 0.48),
+        inset 1px 2px 5px rgba(255, 255, 255, 0.65);
+      transition: transform 0.25s cubic-bezier(0.22, 1.35, 0.36, 1);
+    }
+    .lg-pill-btn:hover {
+      transform: scale(1.03);
+    }
+    .lg-pill-btn:active {
+      transform: scale(0.95, 1.04);
+    }
+
+    /* =========================================================
+       8. MODE 4: WEBGL 2 SHADER + SDF SMOOTH UNION (smin) LAB
+    ========================================================= */
+    .webgl-lab {
+      position: fixed;
+      inset: 0;
+      z-index: 25;
+      display: none;
+    }
+    body[data-mode="webgl"] .cards-arena {
+      display: none;
+    }
+    body[data-mode="webgl"] .webgl-lab {
+      display: block;
+    }
+
+    #glCanvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+      cursor: grab;
+      touch-action: none;
+    }
+    #glCanvas:active { cursor: grabbing; }
+
+    .webgl-hud {
+      position: fixed;
+      left: 24px;
+      bottom: 24px;
+      z-index: 40;
+      max-width: 380px;
+      padding: 14px 16px;
+      border-radius: 18px;
+      background: rgba(12, 16, 24, 0.78);
+      backdrop-filter: blur(18px);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      font-size: 12.5px;
+      line-height: 1.55;
+      color: rgba(255, 255, 255, 0.86);
+      box-shadow: 0 14px 36px rgba(0, 0, 0, 0.5);
+    }
+    .webgl-hud strong { color: #ff865c; }
+    .webgl-hud .hud-actions {
+      display: flex;
+      gap: 8px;
+      margin-top: 10px;
+      flex-wrap: wrap;
+    }
+    .hud-chip {
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      background: rgba(255, 255, 255, 0.08);
+      color: #fff;
+      font-size: 11.5px;
+      font-weight: 600;
+      padding: 5px 10px;
+      border-radius: 999px;
+      cursor: pointer;
+    }
+    .hud-chip.active {
+      background: #ff5a26;
+      border-color: #ff5a26;
+    }
+
+    /* =========================================================
+       9. FLOATING OPTICAL INSPECTOR DRAWER (RIGHT / BOTTOM)
+    ========================================================= */
+    .inspector {
+      position: fixed;
+      right: 20px;
+      bottom: 20px;
+      z-index: 65;
+      width: 296px;
+      border-radius: 22px;
+      background: var(--panel-bg);
+      backdrop-filter: blur(22px) saturate(160%);
+      -webkit-backdrop-filter: blur(22px) saturate(160%);
+      border: 1px solid var(--panel-border);
+      box-shadow: 0 20px 55px rgba(0, 0, 0, 0.6);
+      overflow: hidden;
+      transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .inspector.collapsed .inspector-body {
+      display: none;
+    }
+
+    .inspector-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 12px 16px;
+      cursor: pointer;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+    }
+    .inspector-head h3 {
+      font-size: 13px;
+      font-weight: 700;
+      letter-spacing: 0.01em;
+    }
+    .inspector-toggle {
+      background: rgba(255, 255, 255, 0.12);
+      border: none;
+      color: #fff;
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      font-size: 14px;
+      cursor: pointer;
+    }
+
+    .inspector-body {
+      padding: 14px 16px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 11px;
+      max-height: 62vh;
+      overflow-y: auto;
+    }
+
+    .ctrl-row {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .ctrl-label {
+      display: flex;
+      justify-content: space-between;
+      font-size: 11.5px;
+      color: rgba(255, 255, 255, 0.78);
+    }
+    .ctrl-label span:last-child {
+      font-family: ui-monospace, monospace;
+      color: #a8c7fa;
+    }
+
+    input[type="range"] {
+      width: 100%;
+      accent-color: #ff5a26;
+      cursor: pointer;
+      height: 4px;
+    }
+
+    .preset-pills {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 5px;
+    }
+    .preset-btn {
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      background: rgba(255, 255, 255, 0.06);
+      color: rgba(255, 255, 255, 0.78);
+      font-size: 11px;
+      font-weight: 600;
+      padding: 6px 4px;
+      border-radius: 8px;
+      cursor: pointer;
+    }
+    .preset-btn.active {
+      background: #ffffff;
+      color: #090d14;
+      border-color: #ffffff;
+    }
+
+    .smin-only { display: none; }
+    body[data-mode="webgl"] .smin-only { display: flex; }
+
+    @media (max-width: 820px) {
+      .cards-arena {
+        flex-direction: column;
+        gap: 28px;
+        transform: scale(0.84);
+      }
+      .inspector {
+        width: calc(100vw - 24px);
+        right: 12px;
+        bottom: 12px;
+      }
+      .webgl-hud {
+        display: none;
+      }
+    }
+  </style>
+</head>
+<body data-mode="compare">
+
+  <!-- 1. BACKGROUND STAGE -->
+  <div class="stage-bg" id="stageBg" data-preset="typography">
+    <div class="bg-typography" id="bgTypography">
+      <div class="marquee-row c-muted"><span>LIGHT LIGHT LIGHT LIGHT LIGHT&nbsp;</span><span>LIGHT LIGHT LIGHT LIGHT LIGHT&nbsp;</span></div>
+      <div class="marquee-row rev c-orange"><span>LIQUID LIQUID LIQUID LIQUID&nbsp;</span><span>LIQUID LIQUID LIQUID LIQUID&nbsp;</span></div>
+      <div class="marquee-row c-blue"><span>GLASS GLASS GLASS GLASS GLASS&nbsp;</span><span>GLASS GLASS GLASS GLASS GLASS&nbsp;</span></div>
+      <div class="marquee-row rev c-muted"><span>LIGHT LIGHT LIGHT LIGHT LIGHT&nbsp;</span><span>LIGHT LIGHT LIGHT LIGHT LIGHT&nbsp;</span></div>
+      <div class="marquee-row c-orange"><span>LIQUID LIQUID LIQUID LIQUID&nbsp;</span><span>LIQUID LIQUID LIQUID LIQUID&nbsp;</span></div>
+      <div class="marquee-row rev c-white"><span>GLASS GLASS GLASS GLASS GLASS&nbsp;</span><span>GLASS GLASS GLASS GLASS GLASS&nbsp;</span></div>
+      <div class="marquee-row c-muted"><span>LIGHT LIGHT LIGHT LIGHT LIGHT&nbsp;</span><span>LIGHT LIGHT LIGHT LIGHT LIGHT&nbsp;</span></div>
+    </div>
+    <div class="bg-mesh"><div class="orb-track"></div></div>
+    <div class="bg-grid"></div>
+  </div>
+
+  <!-- 2. TOP NAVIGATION & CAPTION -->
+  <header class="top-chrome">
+    <nav class="mode-bar" aria-label="Demo Modes">
+      <button class="mode-btn active" data-mode="compare">1. 並排對比 Fake vs Real</button>
+      <button class="mode-btn" data-mode="exploded">2. 3D 假玻璃拆解動畫</button>
+      <button class="mode-btn" data-mode="components">3. Liquid UI 元件展示</button>
+      <button class="mode-btn" data-mode="webgl">4. WebGL 2 + SDF smin 液態融合</button>
+    </nav>
+    <div class="hero-caption" id="heroCaption">
+      One of these is fake. Look at the edges.
+      <span class="sub">右側 Real Glass 使用雙灰階 SDF 位移貼圖 + 司乃耳折射 + RGB 三通道色散（可拖曳右側卡片或調整右下角參數）</span>
+    </div>
+    <div class="compat-badge" id="compatBadge">
+      ⚠️ 偵測到非 Chromium 瀏覽器：SVG backdrop-filter 折射僅支援 Chrome/Edge，請切換至「4. WebGL 2」模式體驗完整光學折射！
+    </div>
+  </header>
+
+  <!-- 3. MAIN STAGE (Modes 1, 2, 3) -->
+  <main class="stage">
+    <div class="cards-arena">
+
+      <!-- LEFT: FAKE CSS BLUR + 3D EXPLODED BREAKDOWN -->
+      <div class="card-slot fake-slot">
+        <span class="slot-badge fake">Fake CSS Blur</span>
+        <div class="player-card">
+          <div class="fake-card-shell">
+            <div class="fake-layer fake-layer-blur">
+              <div class="code-tag">backdrop-filter: blur(24px)</div>
+            </div>
+            <div class="fake-layer fake-layer-bg">
+              <div class="code-tag">background: rgba(255, 255, 255, .13)</div>
+              <div class="card-content" data-player="fake">
+                <div class="track-header">
+                  <div class="album-art"></div>
+                  <div class="track-meta">
+                    <h2>Slow Refraction</h2>
+                    <p>Mira Vale</p>
+                  </div>
+                </div>
+                <div class="player-controls">
+                  <div class="progress-wrap">
+                    <div class="progress-bar" role="slider" aria-label="Playback progress">
+                      <div class="progress-track">
+                        <div class="progress-fill"><div class="progress-thumb"></div></div>
+                      </div>
+                    </div>
+                    <div class="time-row">
+                      <span class="t-elapsed">1:25</span>
+                      <span class="t-remain">-2:29</span>
+                    </div>
+                  </div>
+                  <div class="transport-row">
+                    <button class="btn-skip" data-action="prev" aria-label="Previous">
+                      <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M6 6h2v12H6zm3.5 6 8.5 6V6z"/></svg>
+                    </button>
+                    <button class="btn-play" data-action="toggle" aria-label="Play/Pause"></button>
+                    <button class="btn-skip" data-action="next" aria-label="Next">
+                      <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M6 18l8.5-6L6 6v12zM16 6v12h2V6h-2z"/></svg>
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </div>
+            <div class="fake-layer fake-layer-border">
+              <div class="code-tag">border: 1px solid</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- RIGHT: REAL LIQUID GLASS CARD -->
+      <div class="card-slot real-slot">
+        <span class="slot-badge real">Real Glass</span>
+        <div class="player-card">
+          <div class="real-glass-surface" id="realGlassCard">
+            <div class="real-glass-sheen"></div>
+            <div class="real-glass-rim"></div>
+            <div class="card-content" data-player="real">
+              <div class="track-header">
+                <div class="album-art"></div>
+                <div class="track-meta">
+                  <h2>Slow Refraction</h2>
+                  <p>Mira Vale</p>
+                </div>
+              </div>
+              <div class="player-controls">
+                <div class="progress-wrap">
+                  <div class="progress-bar" role="slider" aria-label="Playback progress">
+                    <div class="progress-track">
+                      <div class="progress-fill"><div class="progress-thumb"></div></div>
+                    </div>
+                  </div>
+                  <div class="time-row">
+                    <span class="t-elapsed">1:25</span>
+                    <span class="t-remain">-2:29</span>
+                  </div>
+                </div>
+                <div class="transport-row">
+                  <button class="btn-skip" data-action="prev" aria-label="Previous">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M6 6h2v12H6zm3.5 6 8.5 6V6z"/></svg>
+                  </button>
+                  <button class="btn-play" data-action="toggle" aria-label="Play/Pause"></button>
+                  <button class="btn-skip" data-action="next" aria-label="Next">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M6 18l8.5-6L6 6v12zM16 6v12h2V6h-2z"/></svg>
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+          <span class="drag-hint">可按住卡片自由拖曳並觀察邊緣彩虹折射</span>
+        </div>
+      </div>
+
+      <!-- MODE 3: EXTRA LIQUID GLASS COMPONENTS -->
+      <div class="components-rack">
+        <div class="telemetry-pill" id="gestureTelemetry">
+          <span id="telemetryText">操作偵測：點擊切換狀態 / 長按拖曳進入玻片折射</span>
+          <span class="telemetry-badge" id="telemetryBadge" data-state="rest">REST 靜止</span>
+        </div>
+
+        <div class="comp-group">
+          <span class="comp-label">Segmented Track <span class="hint">單擊滑移 / 長按拖曳變玻片 + 邊界擠壓</span></span>
+          <div class="lg-segment" id="lgSegment">
+            <div class="lg-segment-thumb" id="lgSegmentThumb"></div>
+            <button class="lg-segment-btn" data-idx="0" aria-label="Sidebar">
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><line x1="9" y1="4" x2="9" y2="20"/></svg>
+            </button>
+            <button class="lg-segment-btn active" data-idx="1">最近項目</button>
+            <button class="lg-segment-btn" data-idx="2">已共享</button>
+            <button class="lg-segment-btn" data-idx="3">瀏覽</button>
+          </div>
+        </div>
+
+        <div class="comp-group">
+          <span class="comp-label">iOS 26 VPN Switch <span class="hint">單擊實體灰球 / 拖曳透視液態玻片</span></span>
+          <div class="switch-row">
+            <div class="vpn-label">
+              <div class="vpn-icon">🌐</div>
+              <div>
+                <div>VPN</div>
+                <div class="vpn-status" id="vpnStatus">已連線（長按或拖曳滑塊試試）</div>
+              </div>
+            </div>
+            <button class="lg-switch" id="lgSwitch" role="switch" aria-checked="true" aria-label="Liquid Glass Toggle">
+              <span class="lg-switch-knob" id="lgSwitchKnob">
+                <span class="lg-switch-face"></span>
+              </span>
+            </button>
+          </div>
+        </div>
+
+        <div class="comp-group">
+          <span class="comp-label">Liquid Glass Slider <span class="hint" id="sliderValLabel">58% — 拖曳過頭可看邊界拉伸</span></span>
+          <div class="lg-slider-box">
+            <div class="lg-slider" id="lgSlider" role="slider" aria-valuemin="0" aria-valuemax="100" aria-valuenow="58">
+              <div class="lg-slider-track">
+                <div class="lg-slider-fill" id="lgSliderFill"></div>
+              </div>
+              <div class="lg-slider-knob" id="lgSliderKnob">
+                <div class="lg-slider-face"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="comp-group">
+          <span class="comp-label">Interactive Glass Pill — Pointer Glow</span>
+          <button class="lg-pill-btn" id="lgPillBtn">Agentic Liquid Glass</button>
+        </div>
+      </div>
+
+    </div>
+  </main>
+
+  <!-- 4. MODE 4: WEBGL 2 SHADER + SDF SMOOTH UNION LAB -->
+  <section class="webgl-lab" id="webglLab">
+    <canvas id="glCanvas"></canvas>
+    <div class="webgl-hud">
+      <div><strong>WebGL 2 光學管線（全瀏覽器相容）</strong></div>
+      <div>實作 <strong>7-Tap 連續光譜色散</strong>、<strong>9-Tap Mipmap 模糊</strong>，以及 <code>glisse</code> 缺少的 <strong>SDF Smooth Union (<code>smin</code>) 多體液態融合</strong>。可拖曳畫面上兩個玻璃體互相靠近觀察水銀吸附效應！</div>
+      <div class="hud-actions">
+        <button class="hud-chip active" id="btnAutoOrbit">自動環繞融合: 開</button>
+        <button class="hud-chip" id="btnResetOrb">重設位置</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- 5. FLOATING OPTICAL INSPECTOR -->
+  <aside class="inspector" id="inspector">
+    <div class="inspector-head" id="inspectorHead">
+      <h3>光學與動畫參數面板</h3>
+      <button class="inspector-toggle" id="inspectorToggle" aria-label="Collapse panel">−</button>
+    </div>
+    <div class="inspector-body">
+      <div class="ctrl-row">
+        <div class="ctrl-label"><span>背景預設 Background</span></div>
+        <div class="preset-pills" id="bgPresets">
+          <button class="preset-btn active" data-bg="typography">滾動文字</button>
+          <button class="preset-btn" data-bg="mesh">漸層流光</button>
+          <button class="preset-btn" data-bg="grid">高對比網格</button>
+        </div>
+      </div>
+
+      <div class="ctrl-row">
+        <div class="ctrl-label"><span>倒角寬度 Bevel Depth</span><span id="valBevel">36px</span></div>
+        <input type="range" id="rngBevel" min="12" max="64" step="1" value="36" />
+      </div>
+
+      <div class="ctrl-row">
+        <div class="ctrl-label"><span>折射曲率 Refraction</span><span id="valStrength">52</span></div>
+        <input type="range" id="rngStrength" min="0" max="90" step="1" value="52" />
+      </div>
+
+      <div class="ctrl-row">
+        <div class="ctrl-label"><span>彩虹色散 Dispersion</span><span id="valDispersion">18</span></div>
+        <input type="range" id="rngDispersion" min="0" max="40" step="1" value="18" />
+      </div>
+
+      <div class="ctrl-row">
+        <div class="ctrl-label"><span>中心磨砂 Blur</span><span id="valBlur">1.2px</span></div>
+        <input type="range" id="rngBlur" min="0" max="12" step="0.2" value="1.2" />
+      </div>
+
+      <div class="ctrl-row">
+        <div class="ctrl-label"><span>菲涅爾高光 Rim Light</span><span id="valRim">75%</span></div>
+        <input type="range" id="rngRim" min="0" max="100" step="1" value="75" />
+      </div>
+
+      <div class="ctrl-row">
+        <div class="ctrl-label"><span>背景流速 Speed</span><span id="valSpeed">1.0x</span></div>
+        <input type="range" id="rngSpeed" min="0" max="2.5" step="0.1" value="1.0" />
+      </div>
+
+      <div class="ctrl-row smin-only">
+        <div class="ctrl-label"><span>液態融合半徑 smin (k)</span><span id="valSmin">38px</span></div>
+        <input type="range" id="rngSmin" min="0" max="68" step="1" value="38" />
+      </div>
+    </div>
+  </aside>
+
+  <!-- 6. DYNAMIC SVG FILTER CONTAINER -->
+  <svg id="svgFilters" width="0" height="0" style="position:absolute; pointer-events:none;" aria-hidden="true">
+    <defs id="svgDefs"></defs>
+  </svg>
+
+  <script>
+    (() => {
+      "use strict";
+
+      /* =========================================================
+         STATE & CONFIGURATION
+      ========================================================= */
+      const state = {
+        mode: "compare", // compare | exploded | components | webgl
+        bgPreset: "typography",
+        bevel: 36,
+        strength: 52,
+        dispersion: 18,
+        blur: 1.2,
+        rim: 0.75,
+        speed: 1.0,
+        smin: 38,
+        playing: true,
+        elapsed: 85, // 1:25
+        duration: 234, // 3:54 -> remaining -2:29
+        autoOrbit: true,
+      };
+
+      const isChromium = /Chrom(?:e|ium)\//.test(navigator.userAgent);
+      if (!isChromium) {
+        document.getElementById("compatBadge").classList.add("visible");
+      }
+
+      /* =========================================================
+         1. DUAL-GRAYSCALE SVG SDF REFRACTION ENGINE
+            (Inspired by 0kzh/glisse src/internal/lens.ts)
+            - Uses Snell's Law (n = 1.5) over a superellipse bevel
+            - Splits X & Y into separate grayscale maps to avoid
+              Display-P3 gamut cross-channel contamination
+            - Uses 3-channel RGB scale offsets for Rainbow Edge
+      ========================================================= */
+      const svgDefs = document.getElementById("svgDefs");
+      const SVG_NS = "http://www.w3.org/2000/svg";
+
+      function svgEl(tag, attrs = {}) {
+        const el = document.createElementNS(SVG_NS, tag);
+        for (const [k, v] of Object.entries(attrs)) {
+          el.setAttribute(k, String(v));
+        }
+        return el;
+      }
+
+      // Signed distance to rounded rectangle
+      function sdRoundBox(px, py, hw, hh, r) {
+        const qx = Math.abs(px) - (hw - r);
+        const qy = Math.abs(py) - (hh - r);
+        return Math.hypot(Math.max(qx, 0), Math.max(qy, 0)) + Math.min(Math.max(qx, qy), 0) - r;
+      }
+
+      // Snell's Law superellipse bevel deflection profile (n = 1.5)
+      function snellBevel(t) {
+        if (t >= 1) return 0;
+        const clamped = Math.max(0.001, Math.min(1, t));
+        const oneMinusT = 1 - clamped;
+        const z = Math.pow(Math.max(1e-5, 1 - Math.pow(oneMinusT, 4)), 0.25);
+        const slope = Math.pow(oneMinusT, 3) / Math.pow(z, 3);
+        const thetaI = Math.atan(slope);
+        const sinR = Math.sin(thetaI) / 1.5; // IOR = 1.5
+        const thetaR = Math.asin(Math.min(0.999, sinR));
+        return Math.tan(thetaI - thetaR) * (0.45 + 0.55 * z);
+      }
+
+      function generateDualGrayscaleMaps(width, height, radius, bevel) {
+        const hw = width / 2;
+        const hh = height / 2;
+        const round = Math.min(Math.max(radius, bevel), Math.min(hw, hh));
+
+        const cX = document.createElement("canvas");
+        const cY = document.createElement("canvas");
+        cX.width = cY.width = width;
+        cX.height = cY.height = height;
+        const ctxX = cX.getContext("2d");
+        const ctxY = cY.getContext("2d");
+        const imgX = ctxX.createImageData(width, height);
+        const imgY = ctxY.createImageData(width, height);
+        const dX = imgX.data;
+        const dY = imgY.data;
+
+        // First compute raw deflections to normalize peak magnitude to [-1, 1]
+        const rawX = new Float32Array(width * height);
+        const rawY = new Float32Array(width * height);
+        let maxMag = 0.001;
+
+        for (let y = 0; y < height; y++) {
+          const py = y + 0.5 - hh;
+          for (let x = 0; x < width; x++) {
+            const px = x + 0.5 - hw;
+            const d = sdRoundBox(px, py, hw, hh, round);
+            const idx = y * width + x;
+
+            if (d <= 0 && -d < bevel) {
+              const t = -d / bevel;
+              const defl = snellBevel(t);
+
+              // Smooth inward normal using finite difference of SDF
+              const eps = 1.0;
+              const gx = sdRoundBox(px + eps, py, hw, hh, round) - sdRoundBox(px - eps, py, hw, hh, round);
+              const gy = sdRoundBox(px, py + eps, hw, hh, round) - sdRoundBox(px, py - eps, hw, hh, round);
+              const len = Math.hypot(gx, gy) || 1;
+              const nx = gx / len;
+              const ny = gy / len;
+
+              // Pull background inward along normal
+              const vx = -nx * defl;
+              const vy = -ny * defl;
+              rawX[idx] = vx;
+              rawY[idx] = vy;
+              const mag = Math.max(Math.abs(vx), Math.abs(vy));
+              if (mag > maxMag) maxMag = mag;
+            }
+          }
+        }
+
+        for (let i = 0; i < width * height; i++) {
+          const p = i * 4;
+          const u = Math.max(-1, Math.min(1, rawX[i] / maxMag));
+          const v = Math.max(-1, Math.min(1, rawY[i] / maxMag));
+          const grayX = Math.round((u * 0.5 + 0.5) * 255);
+          const grayY = Math.round((v * 0.5 + 0.5) * 255);
+
+          dX[p] = dX[p + 1] = dX[p + 2] = grayX;
+          dX[p + 3] = 255;
+
+          dY[p] = dY[p + 1] = dY[p + 2] = grayY;
+          dY[p + 3] = 255;
+        }
+
+        ctxX.putImageData(imgX, 0, 0);
+        ctxY.putImageData(imgY, 0, 0);
+        return {
+          across: cX.toDataURL("image/png"),
+          down: cY.toDataURL("image/png"),
+        };
+      }
+
+      const lensConfigs = [
+        { id: "real-glass-card-filter", w: 320, h: 340, r: 42, scaleMul: 1.0 },
+        { id: "real-glass-seg-track", w: 336, h: 54, r: 27, scaleMul: 0.45 },
+        { id: "real-glass-seg-thumb", w: 82, h: 46, r: 23, scaleMul: 0.72 },
+        { id: "real-glass-knob", w: 38, h: 28, r: 14, scaleMul: 0.65 },
+        { id: "real-glass-slider-knob", w: 34, h: 24, r: 12, scaleMul: 0.65 },
+        { id: "real-glass-pill", w: 240, h: 50, r: 25, scaleMul: 0.65 },
+      ];
+
+      function buildFilterDOM(cfg, maps) {
+        const filter = svgEl("filter", {
+          id: cfg.id,
+          x: "0",
+          y: "0",
+          width: "1",
+          height: "1",
+          filterUnits: "objectBoundingBox",
+          primitiveUnits: "objectBoundingBox",
+          "color-interpolation-filters": "sRGB",
+        });
+
+        const imgAcross = svgEl("feImage", {
+          href: maps.across,
+          x: "0",
+          y: "0",
+          width: "1",
+          height: "1",
+          preserveAspectRatio: "none",
+          result: "acrossRaw",
+        });
+        const imgDown = svgEl("feImage", {
+          href: maps.down,
+          x: "0",
+          y: "0",
+          width: "1",
+          height: "1",
+          preserveAspectRatio: "none",
+          result: "downRaw",
+        });
+
+        // Set exact 0.5 alpha on neutral channel so inactive axis has zero displacement
+        const ctAcross = svgEl("feComponentTransfer", { in: "acrossRaw", result: "acrossMap" });
+        ctAcross.appendChild(svgEl("feFuncA", { type: "linear", slope: "0", intercept: "0.5" }));
+
+        const ctDown = svgEl("feComponentTransfer", { in: "downRaw", result: "downMap" });
+        ctDown.appendChild(svgEl("feFuncA", { type: "linear", slope: "0", intercept: "0.5" }));
+
+        filter.append(imgAcross, imgDown, ctAcross, ctDown);
+
+        const baseStrength = state.strength * cfg.scaleMul;
+        const disp = state.dispersion * cfg.scaleMul;
+        const scales = [
+          Math.max(0, baseStrength - disp * 0.6), // R
+          baseStrength,                          // G
+          baseStrength + disp * 0.75,            // B
+        ];
+
+        const channelMatrices = [
+          "1 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 1 0",
+          "0 0 0 0 0  0 1 0 0 0  0 0 0 0 0  0 0 0 1 0",
+          "0 0 0 0 0  0 0 0 0 0  0 0 1 0 0  0 0 0 1 0",
+        ];
+
+        ["R", "G", "B"].forEach((ch, i) => {
+          const sx = scales[i] / cfg.w;
+          const sy = scales[i] / cfg.h;
+          const dispX = svgEl("feDisplacementMap", {
+            in: "SourceGraphic",
+            in2: "acrossMap",
+            scale: sx,
+            xChannelSelector: "R",
+            yChannelSelector: "A",
+            result: `dx${ch}`,
+          });
+          const dispY = svgEl("feDisplacementMap", {
+            in: `dx${ch}`,
+            in2: "downMap",
+            scale: sy,
+            xChannelSelector: "A",
+            yChannelSelector: "R",
+            result: `dxy${ch}`,
+          });
+          const isolate = svgEl("feColorMatrix", {
+            in: `dxy${ch}`,
+            type: "matrix",
+            values: channelMatrices[i],
+            result: `only${ch}`,
+          });
+          filter.append(dispX, dispY, isolate);
+        });
+
+        filter.append(
+          svgEl("feBlend", { in: "onlyR", in2: "onlyG", mode: "screen", result: "rg" }),
+          svgEl("feBlend", { in: "rg", in2: "onlyB", mode: "screen", result: "rgbOut" })
+        );
+        return filter;
+      }
+
+      const cachedMaps = new Map();
+
+      function rebuildMaps(forceGeo = false) {
+        if (forceGeo) cachedMaps.clear();
+        svgDefs.innerHTML = "";
+        for (const cfg of lensConfigs) {
+          const effBevel = Math.min(state.bevel, Math.min(cfg.w, cfg.h) * 0.48);
+          const key = `${cfg.id}_${effBevel}`;
+          let maps = cachedMaps.get(key);
+          if (!maps) {
+            maps = generateDualGrayscaleMaps(cfg.w, cfg.h, cfg.r, effBevel);
+            cachedMaps.set(key, maps);
+          }
+          svgDefs.appendChild(buildFilterDOM(cfg, maps));
+        }
+      }
+
+      function updateFilterScalesOnly() {
+        for (const cfg of lensConfigs) {
+          const filter = document.getElementById(cfg.id);
+          if (!filter) continue;
+          const baseStrength = state.strength * cfg.scaleMul;
+          const disp = state.dispersion * cfg.scaleMul;
+          const scales = [
+            Math.max(0, baseStrength - disp * 0.6),
+            baseStrength,
+            baseStrength + disp * 0.75,
+          ];
+          const maps = filter.querySelectorAll("feDisplacementMap");
+          // Each channel has 2 feDisplacementMap nodes (dx, dy)
+          ["R", "G", "B"].forEach((_, i) => {
+            if (maps[i * 2] && maps[i * 2 + 1]) {
+              maps[i * 2].setAttribute("scale", String(scales[i] / cfg.w));
+              maps[i * 2 + 1].setAttribute("scale", String(scales[i] / cfg.h));
+            }
+          });
+        }
+      }
+
+      rebuildMaps(true);
+
+      /* =========================================================
+         2. SYNCHRONIZED MUSIC PLAYER & INTERACTIVE TIMERS
+      ========================================================= */
+      const playIconSvg = `<svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>`;
+      const pauseIconSvg = `<svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"/></svg>`;
+
+      function formatTime(sec) {
+        const s = Math.max(0, Math.floor(sec));
+        const m = Math.floor(s / 60);
+        const r = s % 60;
+        return `${m}:${r < 10 ? "0" : ""}${r}`;
+      }
+
+      function renderPlayerUI() {
+        const pct = (state.elapsed / state.duration) * 100;
+        const remain = state.duration - state.elapsed;
+        document.querySelectorAll(".progress-fill").forEach((el) => {
+          el.style.width = `${pct.toFixed(2)}%`;
+        });
+        document.querySelectorAll(".t-elapsed").forEach((el) => {
+          el.textContent = formatTime(state.elapsed);
+        });
+        document.querySelectorAll(".t-remain").forEach((el) => {
+          el.textContent = `-${formatTime(remain)}`;
+        });
+        document.querySelectorAll(".btn-play").forEach((btn) => {
+          btn.innerHTML = state.playing ? pauseIconSvg : playIconSvg;
+        });
+      }
+
+      renderPlayerUI();
+      setInterval(() => {
+        if (!state.playing) return;
+        state.elapsed += 1;
+        if (state.elapsed > state.duration) state.elapsed = 0;
+        renderPlayerUI();
+      }, 1000);
+
+      document.querySelectorAll(".btn-play").forEach((btn) => {
+        btn.addEventListener("click", (e) => {
+          e.stopPropagation();
+          state.playing = !state.playing;
+          renderPlayerUI();
+        });
+      });
+
+      document.querySelectorAll(".btn-skip").forEach((btn) => {
+        btn.addEventListener("click", (e) => {
+          e.stopPropagation();
+          const act = btn.dataset.action;
+          state.elapsed = act === "prev"
+            ? Math.max(0, state.elapsed - 15)
+            : Math.min(state.duration, state.elapsed + 15);
+          renderPlayerUI();
+        });
+      });
+
+      document.querySelectorAll(".progress-bar").forEach((bar) => {
+        let scrubbing = false;
+        const scrub = (clientX) => {
+          const rect = bar.getBoundingClientRect();
+          const ratio = Math.max(0, Math.min(1, (clientX - rect.left) / rect.width));
+          state.elapsed = Math.round(ratio * state.duration);
+          renderPlayerUI();
+        };
+        bar.addEventListener("pointerdown", (e) => {
+          e.stopPropagation();
+          scrubbing = true;
+          bar.setPointerCapture(e.pointerId);
+          scrub(e.clientX);
+        });
+        bar.addEventListener("pointermove", (e) => {
+          if (scrubbing) scrub(e.clientX);
+        });
+        bar.addEventListener("pointerup", () => { scrubbing = false; });
+      });
+
+      /* =========================================================
+         3. REAL GLASS CARD SPRING DRAG & POINTER-REACTIVE RIM
+      ========================================================= */
+      const realCard = document.getElementById("realGlassCard");
+      const drag = {
+        active: false,
+        startX: 0,
+        startY: 0,
+        x: 0,
+        y: 0,
+        targetX: 0,
+        targetY: 0,
+        vx: 0,
+        vy: 0,
+        tiltX: 0,
+        tiltY: 0,
+        targetTiltX: 0,
+        targetTiltY: 0,
+      };
+
+      realCard.addEventListener("pointerdown", (e) => {
+        if (e.target.closest("button, .progress-bar")) return;
+        drag.active = true;
+        drag.startX = e.clientX - drag.targetX;
+        drag.startY = e.clientY - drag.targetY;
+        realCard.setPointerCapture(e.pointerId);
+      });
+
+      window.addEventListener("pointermove", (e) => {
+        // Update dynamic Fresnel rim light angle across the viewport
+        const rect = realCard.getBoundingClientRect();
+        const cx = rect.left + rect.width / 2;
+        const cy = rect.top + rect.height / 2;
+        const dx = e.clientX - cx;
+        const dy = e.clientY - cy;
+        const angleDeg = (Math.atan2(dy, dx) * 180) / Math.PI + 90;
+        document.documentElement.style.setProperty("--rim-angle", `${angleDeg.toFixed(1)}deg`);
+
+        // Pointer position percentage inside card
+        const mx = Math.max(0, Math.min(100, ((e.clientX - rect.left) / rect.width) * 100));
+        const my = Math.max(0, Math.min(100, ((e.clientY - rect.top) / rect.height) * 100));
+        document.documentElement.style.setProperty("--mx", `${mx.toFixed(1)}%`);
+        document.documentElement.style.setProperty("--my", `${my.toFixed(1)}%`);
+
+        if (drag.active) {
+          drag.targetX = e.clientX - drag.startX;
+          drag.targetY = e.clientY - drag.startY;
+        }
+
+        // Subtle pointer tilt
+        const normX = Math.max(-1, Math.min(1, dx / 260));
+        const normY = Math.max(-1, Math.min(1, dy / 260));
+        drag.targetTiltY = normX * 7;
+        drag.targetTiltX = -normY * 7;
+      });
+
+      window.addEventListener("pointerup", () => {
+        if (!drag.active) return;
+        drag.active = false;
+        // Spring back smoothly when released in compare/components mode
+        drag.targetX = 0;
+        drag.targetY = 0;
+      });
+
+      function animateCardSpring() {
+        const k = drag.active ? 0.28 : 0.12;
+        const damp = drag.active ? 0.68 : 0.78;
+        drag.vx = (drag.vx + (drag.targetX - drag.x) * k) * damp;
+        drag.vy = (drag.vy + (drag.targetY - drag.y) * k) * damp;
+        drag.x += drag.vx;
+        drag.y += drag.vy;
+
+        drag.tiltX += (drag.targetTiltX - drag.tiltX) * 0.14;
+        drag.tiltY += (drag.targetTiltY - drag.tiltY) * 0.14;
+
+        const scale = drag.active ? 1.03 : 1.0;
+        realCard.style.transform = `translate3d(${drag.x.toFixed(2)}px, ${drag.y.toFixed(2)}px, 0) rotateX(${drag.tiltX.toFixed(2)}deg) rotateY(${drag.tiltY.toFixed(2)}deg) scale(${scale})`;
+        requestAnimationFrame(animateCardSpring);
+      }
+      requestAnimationFrame(animateCardSpring);
+
+      /* =========================================================
+         4. MODE 3 UI COMPONENTS: DUAL-MODE (TAP vs GLASS SLIDE + BOUNDARY DEFORM)
+      ========================================================= */
+      const telemetryBadge = document.getElementById("telemetryBadge");
+      const telemetryText = document.getElementById("telemetryText");
+
+      function setTelemetry(stateKey, label, desc) {
+        if (!telemetryBadge || !telemetryText) return;
+        telemetryBadge.dataset.state = stateKey;
+        telemetryBadge.textContent = label;
+        if (desc) telemetryText.textContent = desc;
+      }
+
+      // Reusable 2nd-order damped spring integrator (Euler sub-stepped for smoothness)
+      function createSpringVal(initial, stiffness, damping) {
+        return {
+          val: initial,
+          target: initial,
+          vel: 0,
+          k: stiffness,
+          c: damping,
+          step(dt) {
+            const steps = 4;
+            const h = Math.min(dt, 0.032) / steps;
+            for (let i = 0; i < steps; i++) {
+              const force = (this.target - this.val) * this.k - this.vel * this.c;
+              this.vel += force * h;
+              this.val += this.vel * h;
+            }
+            return this.val;
+          },
+        };
+      }
+
+      // Asymmetric squash/stretch + boundary wall radius helper
+      function applyBoundaryDeform(el, baseR, over) {
+        const absO = Math.abs(over);
+        if (absO < 0.01) {
+          el.style.borderRadius = `${baseR}px`;
+          return { sx: 1, sy: 1 };
+        }
+        // Hyperbolic stretch along wall + compression perpendicular, plus asymmetric corner radius
+        const stretch = Math.min(0.24, absO * 0.22);
+        const sx = 1 - stretch * 0.45;
+        const sy = 1 + stretch * 0.52;
+        const wallR = Math.max(8, baseR * (1 - absO * 0.42));
+        const freeR = Math.min(baseR * 1.25, baseR * (1 + absO * 0.18));
+        if (over < 0) {
+          // Pressed against left wall
+          el.style.borderRadius = `${wallR.toFixed(1)}px ${freeR.toFixed(1)}px ${freeR.toFixed(1)}px ${wallR.toFixed(1)}px`;
+        } else {
+          // Pressed against right wall
+          el.style.borderRadius = `${freeR.toFixed(1)}px ${wallR.toFixed(1)}px ${wallR.toFixed(1)}px ${freeR.toFixed(1)}px`;
+        }
+        return { sx, sy };
+      }
+
+      /* 4A. iOS 26 Segmented Track ([Icon | 最近項目 | 已共享 | 瀏覽]) */
+      const segRoot = document.getElementById("lgSegment");
+      const segThumb = document.getElementById("lgSegmentThumb");
+      const segBtns = [...segRoot.querySelectorAll(".lg-segment-btn")];
+      const SEG_SLOT = 82; // (336 - 8) / 4
+      const segState = {
+        activeIdx: 1,
+        xSpring: createSpringVal(82, 420, 32),
+        liftSpring: createSpringVal(0, 520, 30),
+        overSpring: createSpringVal(0, 480, 28),
+        gesture: null,
+        holdTimer: 0,
+      };
+
+      function selectSegment(idx) {
+        segState.activeIdx = idx;
+        segBtns.forEach((b, i) => b.classList.toggle("active", i === idx));
+        segState.xSpring.target = idx * SEG_SLOT;
+      }
+
+      segRoot.addEventListener("pointerdown", (e) => {
+        if (e.button !== 0) return;
+        const rect = segRoot.getBoundingClientRect();
+        const relX = e.clientX - rect.left - 4;
+        const clickedIdx = Math.max(0, Math.min(3, Math.floor(relX / SEG_SLOT)));
+        segRoot.setPointerCapture(e.pointerId);
+        segState.gesture = {
+          id: e.pointerId,
+          startX: e.clientX,
+          startVal: segState.xSpring.val,
+          moved: false,
+          lifted: false,
+          clickedIdx,
+          downAt: performance.now(),
+        };
+        setTelemetry("tap", "PRESSING 按壓中", "短按切換分頁；按住或滑動將升起成透明玻片");
+        clearTimeout(segState.holdTimer);
+        segState.holdTimer = setTimeout(() => {
+          if (!segState.gesture) return;
+          segState.gesture.lifted = true;
+          segState.liftSpring.target = 1;
+          setTelemetry("drag", "GLASS SLIDE 玻片拖曳", "Segmented 透鏡升起並折射下方文字與軌道");
+        }, 125);
+      });
+
+      segRoot.addEventListener("pointermove", (e) => {
+        const g = segState.gesture;
+        if (!g || g.id !== e.pointerId) return;
+        const dx = e.clientX - g.startX;
+        if (!g.moved && Math.abs(dx) > 4) {
+          g.moved = true;
+          g.lifted = true;
+          clearTimeout(segState.holdTimer);
+          segState.liftSpring.target = 1;
+        }
+        if (!g.moved && !g.lifted) return;
+
+        const maxTravel = SEG_SLOT * 3;
+        const rawX = g.startVal + dx;
+        let clampedX = rawX;
+        let over = 0;
+
+        if (rawX < 0) {
+          const d = -rawX;
+          const rubber = (d / (1 + d / 36)) * 0.45;
+          clampedX = -rubber;
+          over = -Math.min(1, d / 65);
+        } else if (rawX > maxTravel) {
+          const d = rawX - maxTravel;
+          const rubber = (d / (1 + d / 36)) * 0.45;
+          clampedX = maxTravel + rubber;
+          over = Math.min(1, d / 65);
+        }
+
+        segState.xSpring.target = clampedX;
+        segState.overSpring.target = over;
+
+        const hoverIdx = Math.max(0, Math.min(3, Math.round(clampedX / SEG_SLOT)));
+        segBtns.forEach((b, i) => b.classList.toggle("active", i === hoverIdx));
+
+        if (Math.abs(over) > 0.08) {
+          setTelemetry("deform", "BOUNDARY DEFORM 邊界擠壓", `碰撞${over < 0 ? "左" : "右"}側邊界：不對稱壓扁與圓角形變`);
+        } else {
+          setTelemetry("drag", "GLASS SLIDE 玻片拖曳", "拖曳玻片掠過文字，觀察高光與色散折射");
+        }
+      });
+
+      function endSegGesture(e) {
+        const g = segState.gesture;
+        if (!g || g.id !== e.pointerId) return;
+        clearTimeout(segState.holdTimer);
+        if (segRoot.hasPointerCapture(e.pointerId)) segRoot.releasePointerCapture(e.pointerId);
+        const wasMoved = g.moved;
+        const wasLifted = g.lifted;
+        const targetIdx = wasMoved
+          ? Math.max(0, Math.min(3, Math.round(segState.xSpring.target / SEG_SLOT)))
+          : g.clickedIdx;
+
+        segState.gesture = null;
+        segState.liftSpring.target = 0;
+        segState.overSpring.target = 0;
+        selectSegment(targetIdx);
+
+        if (!wasMoved && !wasLifted) {
+          setTelemetry("tap", "QUICK TAP 單次點擊", "單次點擊：保持輕薄膠囊滑移，不展開巨型玻片");
+        } else {
+          setTelemetry("rest", "SPRING SETTLE 彈簧歸位", "放開手指後液態玻片收斂並回彈至選定項目");
+        }
+      }
+      segRoot.addEventListener("pointerup", endSegGesture);
+      segRoot.addEventListener("pointercancel", endSegGesture);
+
+      /* 4B. iOS 26 VPN Switch (Opaque Gray Knob on Tap vs Transparent Glass Slide on Drag) */
+      const lgSwitch = document.getElementById("lgSwitch");
+      const lgSwitchKnob = document.getElementById("lgSwitchKnob");
+      const vpnStatus = document.getElementById("vpnStatus");
+      const SW_TRAVEL = 24; // 68 - 6 - 38 = 24px
+      const swState = {
+        checked: true,
+        posSpring: createSpringVal(1, 560, 34),
+        liftSpring: createSpringVal(0, 620, 34),
+        overSpring: createSpringVal(0, 520, 30),
+        gesture: null,
+        holdTimer: 0,
+      };
+
+      function setSwitchChecked(next) {
+        swState.checked = next;
+        lgSwitch.setAttribute("aria-checked", String(next));
+        swState.posSpring.target = next ? 1 : 0;
+        vpnStatus.textContent = next ? "已連線（長按或拖曳試試透視玻片）" : "未連線（單擊切換 / 長按拖曳看變形）";
+      }
+
+      lgSwitch.addEventListener("pointerdown", (e) => {
+        if (e.button !== 0) return;
+        e.preventDefault();
+        lgSwitch.setPointerCapture(e.pointerId);
+        swState.gesture = {
+          id: e.pointerId,
+          startX: e.clientX,
+          from: swState.checked ? 1 : 0,
+          moved: false,
+          lifted: false,
+        };
+        setTelemetry("tap", "SWITCH PRESS 按壓", "準備切換：若長按或拖曳將淡出灰球變為透明玻片");
+        clearTimeout(swState.holdTimer);
+        swState.holdTimer = setTimeout(() => {
+          if (!swState.gesture) return;
+          swState.gesture.lifted = true;
+          swState.liftSpring.target = 1;
+          setTelemetry("drag", "GLASS SLIDE 玻片透視", "灰球面淡出，切換為 1.38x 透明折射玻片！");
+        }, 125);
+      });
+
+      lgSwitch.addEventListener("pointermove", (e) => {
+        const g = swState.gesture;
+        if (!g || g.id !== e.pointerId) return;
+        const dx = e.clientX - g.startX;
+        if (!g.moved && Math.abs(dx) > 4) {
+          g.moved = true;
+          g.lifted = true;
+          clearTimeout(swState.holdTimer);
+          swState.liftSpring.target = 1;
+        }
+        if (!g.moved && !g.lifted) return;
+
+        const raw = g.from + dx / SW_TRAVEL;
+        let pos = raw;
+        let over = 0;
+        if (raw < 0) {
+          const d = -raw;
+          pos = -(d / (1 + d / 0.8)) * 0.25;
+          over = -Math.min(1, d / 1.4);
+        } else if (raw > 1) {
+          const d = raw - 1;
+          pos = 1 + (d / (1 + d / 0.8)) * 0.25;
+          over = Math.min(1, d / 1.4);
+        }
+        swState.posSpring.target = pos;
+        swState.overSpring.target = over;
+
+        const previewChecked = raw > 0.5;
+        lgSwitch.setAttribute("aria-checked", String(previewChecked));
+        if (Math.abs(over) > 0.08) {
+          setTelemetry("deform", "BOUNDARY DEFORM 邊界擠壓", "開關玻片頂到軌道端點：啟動橡皮筋阻尼與壓縮");
+        } else {
+          setTelemetry("drag", "GLASS SLIDE 玻片拖曳", "可清晰透過透明玻片邊緣看見綠/灰軌道折射");
+        }
+      });
+
+      function endSwitchGesture(e) {
+        const g = swState.gesture;
+        if (!g || g.id !== e.pointerId) return;
+        clearTimeout(swState.holdTimer);
+        if (lgSwitch.hasPointerCapture(e.pointerId)) lgSwitch.releasePointerCapture(e.pointerId);
+        const wasMoved = g.moved;
+        const wasLifted = g.lifted;
+        const nextChecked = wasMoved ? swState.posSpring.target > 0.5 : !swState.checked;
+
+        swState.gesture = null;
+        swState.liftSpring.target = 0;
+        swState.overSpring.target = 0;
+        setSwitchChecked(nextChecked);
+
+        if (!wasMoved && !wasLifted) {
+          setTelemetry("tap", "QUICK TAP 單次點擊", "單次點擊 Switch：保持實體灰球，乾淨彈性切換");
+        } else {
+          setTelemetry("rest", "SPRING SETTLE 玻片收斂", "放手後玻片落回實體灰球狀態");
+        }
+      }
+      lgSwitch.addEventListener("pointerup", endSwitchGesture);
+      lgSwitch.addEventListener("pointercancel", endSwitchGesture);
+
+      /* 4C. Liquid Glass Slider (White Knob on Tap -> Glass Slide on Drag + Boundary Stretch) */
+      const lgSlider = document.getElementById("lgSlider");
+      const lgSliderFill = document.getElementById("lgSliderFill");
+      const lgSliderKnob = document.getElementById("lgSliderKnob");
+      const sliderValLabel = document.getElementById("sliderValLabel");
+      const slState = {
+        value: 0.58,
+        posSpring: createSpringVal(0.58, 520, 34),
+        liftSpring: createSpringVal(0, 580, 32),
+        overSpring: createSpringVal(0, 480, 28),
+        gesture: null,
+        holdTimer: 0,
+      };
+
+      lgSlider.addEventListener("pointerdown", (e) => {
+        if (e.button !== 0) return;
+        const rect = lgSlider.getBoundingClientRect();
+        const clickRatio = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
+        lgSlider.setPointerCapture(e.pointerId);
+        slState.gesture = {
+          id: e.pointerId,
+          startX: e.clientX,
+          rect,
+          moved: false,
+          lifted: false,
+        };
+        slState.value = clickRatio;
+        slState.posSpring.target = clickRatio;
+        setTelemetry("tap", "SLIDER TAP 滑軌定位", "點擊滑軌快速跳轉；拖曳將切換為放大折射玻片");
+        clearTimeout(slState.holdTimer);
+        slState.holdTimer = setTimeout(() => {
+          if (!slState.gesture) return;
+          slState.gesture.lifted = true;
+          slState.liftSpring.target = 1;
+          setTelemetry("drag", "GLASS SLIDE 滑軌玻片", "滑塊浮起為透明放大玻片，軌道在邊緣處產生折射");
+        }, 120);
+      });
+
+      lgSlider.addEventListener("pointermove", (e) => {
+        const g = slState.gesture;
+        if (!g || g.id !== e.pointerId) return;
+        const dx = e.clientX - g.startX;
+        if (!g.moved && Math.abs(dx) > 3) {
+          g.moved = true;
+          g.lifted = true;
+          clearTimeout(slState.holdTimer);
+          slState.liftSpring.target = 1;
+        }
+        if (!g.moved && !g.lifted) return;
+
+        const raw = (e.clientX - g.rect.left) / g.rect.width;
+        let pos = raw;
+        let over = 0;
+        if (raw < 0) {
+          const d = -raw;
+          pos = -(d / (1 + d / 0.5)) * 0.08;
+          over = -Math.min(1, d / 0.35);
+        } else if (raw > 1) {
+          const d = raw - 1;
+          pos = 1 + (d / (1 + d / 0.5)) * 0.08;
+          over = Math.min(1, d / 0.35);
+        }
+        slState.value = Math.max(0, Math.min(1, raw));
+        slState.posSpring.target = pos;
+        slState.overSpring.target = over;
+
+        if (Math.abs(over) > 0.08) {
+          setTelemetry("deform", "BOUNDARY DEFORM 滑軌極限拉伸", "超出 0% / 100% 邊界：產生阻尼過衝與果凍拉伸變形");
+        } else {
+          setTelemetry("drag", "GLASS SLIDE 滑軌拖曳", `當前數值 ${Math.round(slState.value * 100)}% — 玻片正放大下方藍色軌道`);
+        }
+      });
+
+      function endSliderGesture(e) {
+        const g = slState.gesture;
+        if (!g || g.id !== e.pointerId) return;
+        clearTimeout(slState.holdTimer);
+        if (lgSlider.hasPointerCapture(e.pointerId)) lgSlider.releasePointerCapture(e.pointerId);
+        slState.gesture = null;
+        slState.liftSpring.target = 0;
+        slState.overSpring.target = 0;
+        slState.posSpring.target = slState.value;
+      }
+      lgSlider.addEventListener("pointerup", endSliderGesture);
+      lgSlider.addEventListener("pointercancel", endSliderGesture);
+
+      // Unified 60/120fps physics loop for Mode 3 dual-mode components
+      let lastCompT = performance.now();
+      function tickComponentsPhysics(now) {
+        const dt = (now - lastCompT) / 1000;
+        lastCompT = now;
+
+        if (state.mode === "components") {
+          // 1. Segmented Control
+          const sxPos = segState.xSpring.step(dt);
+          const sLift = Math.max(0, Math.min(1.15, segState.liftSpring.step(dt)));
+          const sOver = segState.overSpring.step(dt);
+          const sDeform = applyBoundaryDeform(segThumb, 23, sOver);
+          const segScaleX = (1 + 0.16 * sLift) * sDeform.sx;
+          const segScaleY = (1 + 0.18 * sLift) * sDeform.sy;
+          segThumb.style.setProperty("--seg-lift", sLift.toFixed(3));
+          segThumb.style.transform = `translate3d(${sxPos.toFixed(2)}px, 0, 0) scale(${segScaleX.toFixed(3)}, ${segScaleY.toFixed(3)})`;
+          segRoot.dataset.lifted = String(sLift > 0.12);
+
+          // 2. VPN Switch
+          const wPos = swState.posSpring.step(dt);
+          const wLift = Math.max(0, Math.min(1.15, swState.liftSpring.step(dt)));
+          const wOver = swState.overSpring.step(dt);
+          const wDeform = applyBoundaryDeform(lgSwitchKnob, 14, wOver);
+          const swScaleX = (1 + 0.36 * wLift) * wDeform.sx;
+          const swScaleY = (1 + 0.30 * wLift) * wDeform.sy;
+          lgSwitchKnob.style.setProperty("--sw-lift", wLift.toFixed(3));
+          lgSwitchKnob.style.transform = `translate3d(${(wPos * SW_TRAVEL).toFixed(2)}px, 0, 0) scale(${swScaleX.toFixed(3)}, ${swScaleY.toFixed(3)})`;
+          lgSwitch.dataset.lifted = String(wLift > 0.12);
+
+          // 3. Slider
+          const lPos = slState.posSpring.step(dt);
+          const lLift = Math.max(0, Math.min(1.15, slState.liftSpring.step(dt)));
+          const lOver = slState.overSpring.step(dt);
+          const lDeform = applyBoundaryDeform(lgSliderKnob, 12, lOver);
+          const trackW = lgSlider.clientWidth || 300;
+          const knobW = 34;
+          const usableW = Math.max(10, trackW - knobW);
+          const kx = lPos * usableW;
+          const slScaleX = (1 + 0.32 * lLift) * lDeform.sx;
+          const slScaleY = (1 + 0.32 * lLift) * lDeform.sy;
+          lgSliderKnob.style.setProperty("--sl-lift", lLift.toFixed(3));
+          lgSliderKnob.style.transform = `translate3d(${kx.toFixed(2)}px, -50%, 0) scale(${slScaleX.toFixed(3)}, ${slScaleY.toFixed(3)})`;
+          lgSlider.dataset.lifted = String(lLift > 0.12);
+          const pctFill = Math.max(0, Math.min(100, lPos * 100));
+          lgSliderFill.style.width = `${pctFill.toFixed(1)}%`;
+          sliderValLabel.textContent = `${Math.round(slState.value * 100)}% — ${lLift > 0.12 ? "手持玻片折射中" : "靜止 / 單擊模式"}`;
+        }
+
+        requestAnimationFrame(tickComponentsPhysics);
+      }
+      requestAnimationFrame(tickComponentsPhysics);
+
+      const lgPillBtn = document.getElementById("lgPillBtn");
+      lgPillBtn.addEventListener("pointermove", (e) => {
+        const r = lgPillBtn.getBoundingClientRect();
+        lgPillBtn.style.setProperty("--btn-x", `${((e.clientX - r.left) / r.width) * 100}%`);
+        lgPillBtn.style.setProperty("--btn-y", `${((e.clientY - r.top) / r.height) * 100}%`);
+      });
+
+      /* =========================================================
+         5. MODE 4: WEBGL 2 SHADER + 7-TAP DISPERSION + SDF SMIN
+            Demonstrates full cross-browser optical refraction AND
+            the exact SDF Smooth Union (smin) capability that
+            DOM-based glisse lacks!
+      ========================================================= */
+      const glCanvas = document.getElementById("glCanvas");
+      const gl = glCanvas.getContext("webgl2", { antialias: true, alpha: false });
+      let glReady = false;
+      let glProg = null;
+      let glTex = null;
+      let glBgCanvas = null;
+      let glBgCtx = null;
+      let glUniforms = {};
+
+      const glBodies = {
+        cardX: 0,
+        cardY: 0,
+        orbX: 210,
+        orbY: -20,
+        dragging: null, // 'card' | 'orb'
+        offX: 0,
+        offY: 0,
+        orbitTime: 0,
+      };
+
+      const VS_SRC = `#version 300 es
+        in vec2 a_pos;
+        out vec2 v_uv;
+        void main() {
+          v_uv = a_pos * 0.5 + 0.5;
+          v_uv.y = 1.0 - v_uv.y;
+          gl_Position = vec4(a_pos, 0.0, 1.0);
+        }
+      `;
+
+      const FS_SRC = `#version 300 es
+        precision highp float;
+
+        in vec2 v_uv;
+        out vec4 fragColor;
+
+        uniform sampler2D u_bg;
+        uniform vec2 u_res;
+        uniform vec2 u_cardPos;
+        uniform vec2 u_cardHalf;
+        uniform float u_cardRad;
+        uniform vec2 u_orbPos;
+        uniform float u_orbRad;
+        uniform float u_sminK;
+        uniform float u_bevel;
+        uniform float u_strength;
+        uniform float u_dispersion;
+        uniform float u_blur;
+        uniform float u_rim;
+        uniform vec2 u_pointer;
+
+        float sdRoundBox(vec2 p, vec2 b, float r) {
+          vec2 q = abs(p) - b + r;
+          return min(max(q.x, q.y), 0.0) + length(max(q, 0.0)) - r;
+        }
+
+        // Polynomial Smooth Minimum (Metaball Liquid Merge)
+        float smin(float a, float b, float k) {
+          if (k <= 0.001) return min(a, b);
+          float h = clamp(0.5 + 0.5 * (b - a) / k, 0.0, 1.0);
+          return mix(b, a, h) - k * h * (1.0 - h);
+        }
+
+        float sceneSDF(vec2 p) {
+          float d1 = sdRoundBox(p - u_cardPos, u_cardHalf, u_cardRad);
+          float d2 = length(p - u_orbPos) - u_orbRad;
+          return smin(d1, d2, u_sminK);
+        }
+
+        // 9-tap mipmap Gaussian blur (same principle as glisse's optics.ts)
+        vec4 sampleBlurred(vec2 uv, float lod) {
+          vec2 px = exp2(lod) / u_res;
+          vec4 acc = textureLod(u_bg, uv, lod) * 4.0;
+          acc += textureLod(u_bg, uv + vec2(px.x, 0.0), lod) * 2.0;
+          acc += textureLod(u_bg, uv - vec2(px.x, 0.0), lod) * 2.0;
+          acc += textureLod(u_bg, uv + vec2(0.0, px.y), lod) * 2.0;
+          acc += textureLod(u_bg, uv - vec2(0.0, px.y), lod) * 2.0;
+          acc += textureLod(u_bg, uv + px, lod);
+          acc += textureLod(u_bg, uv - px, lod);
+          acc += textureLod(u_bg, uv + vec2(px.x, -px.y), lod);
+          acc += textureLod(u_bg, uv + vec2(-px.x, px.y), lod);
+          return acc / 16.0;
+        }
+
+        void main() {
+          vec2 p = v_uv * u_res;
+          float d = sceneSDF(p);
+
+          vec3 baseBg = texture(u_bg, v_uv).rgb;
+          if (d > 1.5) {
+            fragColor = vec4(baseBg, 1.0);
+            return;
+          }
+
+          // SDF Gradient Normal
+          float eps = 1.5;
+          vec2 grad = vec2(
+            sceneSDF(p + vec2(eps, 0.0)) - sceneSDF(p - vec2(eps, 0.0)),
+            sceneSDF(p + vec2(0.0, eps)) - sceneSDF(p - vec2(0.0, eps))
+          ) / (2.0 * eps);
+          vec2 n2 = normalize(grad + 1e-5);
+
+          // Circular bevel dome profile
+          float x = clamp(-d / max(u_bevel, 1.0), 0.0, 1.0);
+          float pull = u_strength * (1.0 - sqrt(max(0.0, (2.0 - x) * x)));
+
+          // Subtle center magnification
+          vec2 centerPull = (p - u_cardPos) * 0.035;
+          vec2 baseUv = (p - n2 * pull - centerPull) / u_res;
+          vec2 spread = (-n2 * pull * (u_dispersion * 0.012)) / u_res;
+
+          // 7-Tap continuous spectral dispersion (optics.ts technique)
+          float lod = clamp(u_blur * 0.38, 0.0, 4.0);
+          vec4 a = sampleBlurred(baseUv + spread, lod);
+          vec4 b = sampleBlurred(baseUv + spread * 0.6667, lod);
+          vec4 c = sampleBlurred(baseUv + spread * 0.3333, lod);
+          vec4 m = sampleBlurred(baseUv, lod);
+          vec4 e = sampleBlurred(baseUv - spread * 0.3333, lod);
+          vec4 f = sampleBlurred(baseUv - spread * 0.6667, lod);
+          vec4 g = sampleBlurred(baseUv - spread, lod);
+
+          vec3 glassCol = vec3(
+            (a.r + b.r * 0.6667 + c.r * 0.3333) / 2.0,
+            (b.g * 0.3333 + c.g * 0.6667 + m.g + e.g * 0.6667 + f.g * 0.3333) / 3.0,
+            (e.b * 0.3333 + f.b * 0.6667 + g.b) / 2.0
+          );
+
+          // Boost vibrancy slightly inside glass
+          float luma = dot(glassCol, vec3(0.299, 0.587, 0.114));
+          glassCol = mix(vec3(luma), glassCol, 1.25);
+
+          // Pointer-reactive 3D Fresnel & Specular Rim Highlight
+          vec3 N3 = normalize(vec3(n2 * (1.0 - x) * 1.35, 0.85));
+          vec2 lightXY = normalize(u_pointer - p + vec2(0.001));
+          vec3 keyLight = normalize(vec3(lightXY * 0.8, 0.55));
+          vec3 fillLight = normalize(vec3(-lightXY * 0.7, 0.45));
+
+          float rimBand = smoothstep(3.5, 0.0, abs(d + 1.0));
+          float fresnel = pow(1.0 - max(N3.z, 0.0), 3.0);
+          float specKey = pow(max(dot(N3, keyLight), 0.0), 6.0);
+          float specFill = pow(max(dot(N3, fillLight), 0.0), 5.0);
+
+          glassCol += vec3(1.0) * (rimBand * 0.55 + fresnel * 0.3 + specKey * 0.48) * u_rim;
+          glassCol += vec3(0.55, 0.82, 1.0) * (specFill * 0.28) * u_rim;
+          glassCol += vec3(0.05, 0.06, 0.08); // Subtle glass body presence
+
+          // Soft drop shadow just outside glass? Kept clean with AA blend:
+          float alpha = smoothstep(1.2, -1.2, d);
+          fragColor = vec4(mix(baseBg, glassCol, alpha), 1.0);
+        }
+      `;
+
+      function compileShader(type, src) {
+        const sh = gl.createShader(type);
+        gl.shaderSource(sh, src);
+        gl.compileShader(sh);
+        if (!gl.getShaderParameter(sh, gl.COMPILE_STATUS)) {
+          console.error(gl.getShaderInfoLog(sh));
+          return null;
+        }
+        return sh;
+      }
+
+      function initWebGL() {
+        if (!gl) return;
+        const vs = compileShader(gl.VERTEX_SHADER, VS_SRC);
+        const fs = compileShader(gl.FRAGMENT_SHADER, FS_SRC);
+        if (!vs || !fs) return;
+
+        glProg = gl.createProgram();
+        gl.attachShader(glProg, vs);
+        gl.attachShader(glProg, fs);
+        gl.linkProgram(glProg);
+        gl.useProgram(glProg);
+
+        const buf = gl.createBuffer();
+        gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+        gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
+        const loc = gl.getAttribLocation(glProg, "a_pos");
+        gl.enableVertexAttribArray(loc);
+        gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
+
+        glTex = gl.createTexture();
+        gl.bindTexture(gl.TEXTURE_2D, glTex);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+
+        glBgCanvas = document.createElement("canvas");
+        glBgCtx = glBgCanvas.getContext("2d");
+
+        for (const name of [
+          "u_bg", "u_res", "u_cardPos", "u_cardHalf", "u_cardRad",
+          "u_orbPos", "u_orbRad", "u_sminK", "u_bevel",
+          "u_strength", "u_dispersion", "u_blur", "u_rim", "u_pointer"
+        ]) {
+          glUniforms[name] = gl.getUniformLocation(glProg, name);
+        }
+        glReady = true;
+      }
+
+      initWebGL();
+
+      let pointerGL = { x: 200, y: 150 };
+
+      function drawGLBackground(w, h, timeSec) {
+        const ctx = glBgCtx;
+        ctx.fillStyle = "#070a0f";
+        ctx.fillRect(0, 0, w, h);
+
+        if (state.bgPreset === "typography") {
+          const rows = [
+            { text: "LIGHT ", color: "#243041", dir: -1 },
+            { text: "LIQUID ", color: "#ff5733", dir: 1 },
+            { text: "GLASS ", color: "#a8c7fa", dir: -1 },
+            { text: "LIGHT ", color: "#243041", dir: 1 },
+            { text: "LIQUID ", color: "#ff5733", dir: -1 },
+            { text: "GLASS ", color: "#f4f7fb", dir: 1 },
+            { text: "LIGHT ", color: "#243041", dir: -1 },
+          ];
+          const fontSize = Math.min(126, Math.max(76, w * 0.105));
+          ctx.font = `900 ${fontSize}px -apple-system, BlinkMacSystemFont, Inter, sans-serif`;
+          ctx.textBaseline = "middle";
+          const lineH = fontSize * 0.92;
+          const startY = h / 2 - ((rows.length - 1) * lineH) / 2;
+
+          rows.forEach((row, i) => {
+            ctx.fillStyle = row.color;
+            const unitW = ctx.measureText(row.text).width;
+            const shift = ((timeSec * 58 * state.speed * row.dir) % unitW + unitW) % unitW;
+            const y = startY + i * lineH;
+            for (let x = -unitW + shift; x < w + unitW; x += unitW) {
+              ctx.fillText(row.text, x, y);
+            }
+          });
+        } else if (state.bgPreset === "mesh") {
+          const blobs = [
+            { x: 0.25 + Math.sin(timeSec * 0.5) * 0.08, y: 0.35, r: 0.42, c: "rgba(255, 87, 51, 0.9)" },
+            { x: 0.74, y: 0.3 + Math.cos(timeSec * 0.6) * 0.08, r: 0.45, c: "rgba(62, 146, 255, 0.85)" },
+            { x: 0.52, y: 0.78, r: 0.44, c: "rgba(188, 78, 255, 0.8)" },
+          ];
+          blobs.forEach((b) => {
+            const g = ctx.createRadialGradient(b.x * w, b.y * h, 0, b.x * w, b.y * h, b.r * Math.max(w, h));
+            g.addColorStop(0, b.c);
+            g.addColorStop(1, "rgba(7,10,15,0)");
+            ctx.fillStyle = g;
+            ctx.fillRect(0, 0, w, h);
+          });
+          ctx.strokeStyle = "rgba(255,255,255,0.22)";
+          ctx.lineWidth = 3;
+          for (let i = -h; i < w + h; i += 64) {
+            ctx.beginPath();
+            ctx.moveTo(i + ((timeSec * 30 * state.speed) % 64), 0);
+            ctx.lineTo(i - 220 + ((timeSec * 30 * state.speed) % 64), h);
+            ctx.stroke();
+          }
+        } else {
+          ctx.strokeStyle = "rgba(168, 199, 250, 0.28)";
+          ctx.lineWidth = 2;
+          const off = (timeSec * 40 * state.speed) % 88;
+          for (let x = off; x < w; x += 88) {
+            ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, h); ctx.stroke();
+          }
+          for (let y = off; y < h; y += 88) {
+            ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke();
+          }
+          ctx.fillStyle = "rgba(255, 87, 51, 0.75)";
+          ctx.beginPath(); ctx.arc(w * 0.38, h * 0.45, 95, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = "rgba(92, 178, 255, 0.75)";
+          ctx.beginPath(); ctx.arc(w * 0.62, h * 0.56, 110, 0, Math.PI * 2); ctx.fill();
+        }
+      }
+
+      glCanvas.addEventListener("pointerdown", (e) => {
+        const w = window.innerWidth;
+        const h = window.innerHeight;
+        const cx = w / 2 + glBodies.cardX;
+        const cy = h / 2 + glBodies.cardY;
+        const ox = w / 2 + glBodies.orbX;
+        const oy = h / 2 + glBodies.orbY;
+
+        const dOrb = Math.hypot(e.clientX - ox, e.clientY - oy);
+        if (dOrb < 78) {
+          glBodies.dragging = "orb";
+          glBodies.offX = e.clientX - ox;
+          glBodies.offY = e.clientY - oy;
+          state.autoOrbit = false;
+          document.getElementById("btnAutoOrbit").classList.remove("active");
+          document.getElementById("btnAutoOrbit").textContent = "自動環繞融合: 關";
+        } else if (Math.abs(e.clientX - cx) < 160 && Math.abs(e.clientY - cy) < 170) {
+          glBodies.dragging = "card";
+          glBodies.offX = e.clientX - cx;
+          glBodies.offY = e.clientY - cy;
+        }
+      });
+
+      window.addEventListener("pointermove", (e) => {
+        pointerGL.x = e.clientX;
+        pointerGL.y = e.clientY;
+        if (state.mode !== "webgl" || !glBodies.dragging) return;
+        const w = window.innerWidth;
+        const h = window.innerHeight;
+        if (glBodies.dragging === "orb") {
+          glBodies.orbX = e.clientX - glBodies.offX - w / 2;
+          glBodies.orbY = e.clientY - glBodies.offY - h / 2;
+        } else if (glBodies.dragging === "card") {
+          glBodies.cardX = e.clientX - glBodies.offX - w / 2;
+          glBodies.cardY = e.clientY - glBodies.offY - h / 2;
+        }
+      });
+
+      window.addEventListener("pointerup", () => {
+        glBodies.dragging = null;
+      });
+
+      document.getElementById("btnAutoOrbit").addEventListener("click", (e) => {
+        state.autoOrbit = !state.autoOrbit;
+        e.target.classList.toggle("active", state.autoOrbit);
+        e.target.textContent = `自動環繞融合: ${state.autoOrbit ? "開" : "關"}`;
+      });
+
+      document.getElementById("btnResetOrb").addEventListener("click", () => {
+        glBodies.cardX = 0;
+        glBodies.cardY = 0;
+        glBodies.orbX = 195;
+        glBodies.orbY = -10;
+      });
+
+      let lastTime = performance.now();
+      function renderWebGLLoop(now) {
+        const dt = (now - lastTime) / 1000;
+        lastTime = now;
+
+        if (state.mode === "webgl" && glReady) {
+          const dpr = Math.min(window.devicePixelRatio || 1, 2);
+          const w = window.innerWidth;
+          const h = window.innerHeight;
+          const pw = Math.floor(w * dpr);
+          const ph = Math.floor(h * dpr);
+
+          if (glCanvas.width !== pw || glCanvas.height !== ph) {
+            glCanvas.width = pw;
+            glCanvas.height = ph;
+            glBgCanvas.width = w;
+            glBgCanvas.height = h;
+          }
+
+          if (state.autoOrbit && glBodies.dragging !== "orb") {
+            glBodies.orbitTime += dt * 1.15;
+            glBodies.orbX = Math.cos(glBodies.orbitTime) * 205;
+            glBodies.orbY = Math.sin(glBodies.orbitTime * 1.4) * 105;
+          }
+
+          drawGLBackground(w, h, now / 1000);
+
+          gl.viewport(0, 0, pw, ph);
+          gl.useProgram(glProg);
+
+          gl.activeTexture(gl.TEXTURE0);
+          gl.bindTexture(gl.TEXTURE_2D, glTex);
+          gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, glBgCanvas);
+          gl.generateMipmap(gl.TEXTURE_2D);
+
+          gl.uniform1i(glUniforms.u_bg, 0);
+          gl.uniform2f(glUniforms.u_res, w, h);
+          gl.uniform2f(glUniforms.u_cardPos, w / 2 + glBodies.cardX, h / 2 + glBodies.cardY);
+          gl.uniform2f(glUniforms.u_cardHalf, 150, 160);
+          gl.uniform1f(glUniforms.u_cardRad, 42);
+          gl.uniform2f(glUniforms.u_orbPos, w / 2 + glBodies.orbX, h / 2 + glBodies.orbY);
+          gl.uniform1f(glUniforms.u_orbRad, 58);
+          gl.uniform1f(glUniforms.u_sminK, state.smin);
+          gl.uniform1f(glUniforms.u_bevel, state.bevel);
+          gl.uniform1f(glUniforms.u_strength, state.strength * 0.72);
+          gl.uniform1f(glUniforms.u_dispersion, state.dispersion);
+          gl.uniform1f(glUniforms.u_blur, state.blur);
+          gl.uniform1f(glUniforms.u_rim, state.rim);
+          gl.uniform2f(glUniforms.u_pointer, pointerGL.x, pointerGL.y);
+
+          gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+        }
+
+        requestAnimationFrame(renderWebGLLoop);
+      }
+      requestAnimationFrame(renderWebGLLoop);
+
+      /* =========================================================
+         6. MODE SWITCHING & INSPECTOR CONTROLS
+      ========================================================= */
+      const captions = {
+        compare: [
+          "One of these is fake. Look at the edges.",
+          "左側僅是 2D 高斯塗抹；右側 Real Glass 使用 SDF 司乃耳折射 + RGB 色散彩虹邊",
+        ],
+        exploded: [
+          "The left one is a CSS blur. It only smears.",
+          "3D 爆炸圖拆解：傳統 CSS 毛玻璃只是 border + 半透明背景 + blur(24px) 三層平面堆疊",
+        ],
+        components: [
+          "Liquid Glass Interactive UI Kit",
+          "展示與 0kzh/glisse 同級的 Segmented Control 浮起透鏡、彈性開關與光學按鈕",
+        ],
+        webgl: [
+          "WebGL 2 Optical Shader + SDF Smooth Union (smin)",
+          "全瀏覽器 7-Tap 連續光譜色散 + 多玻璃體水銀液態融合（glisse 目前缺少的 Metaball 拓撲）",
+        ],
+      };
+
+      const heroCaption = document.getElementById("heroCaption");
+      document.querySelectorAll(".mode-btn").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          document.querySelectorAll(".mode-btn").forEach((b) => b.classList.remove("active"));
+          btn.classList.add("active");
+          state.mode = btn.dataset.mode;
+          document.body.dataset.mode = state.mode;
+          const [title, sub] = captions[state.mode];
+          heroCaption.innerHTML = `${title}<span class="sub">${sub}</span>`;
+        });
+      });
+
+      // Inspector collapse
+      const inspector = document.getElementById("inspector");
+      const inspectorToggle = document.getElementById("inspectorToggle");
+      document.getElementById("inspectorHead").addEventListener("click", () => {
+        const collapsed = inspector.classList.toggle("collapsed");
+        inspectorToggle.textContent = collapsed ? "+" : "−";
+      });
+
+      // Background presets
+      const stageBg = document.getElementById("stageBg");
+      document.querySelectorAll(".preset-btn").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          document.querySelectorAll(".preset-btn").forEach((b) => b.classList.remove("active"));
+          btn.classList.add("active");
+          state.bgPreset = btn.dataset.bg;
+          stageBg.dataset.preset = state.bgPreset;
+        });
+      });
+
+      // Parameter sliders
+      let bevelTimer = null;
+      document.getElementById("rngBevel").addEventListener("input", (e) => {
+        state.bevel = Number(e.target.value);
+        document.getElementById("valBevel").textContent = `${state.bevel}px`;
+        clearTimeout(bevelTimer);
+        bevelTimer = setTimeout(() => rebuildMaps(false), 30);
+      });
+
+      document.getElementById("rngStrength").addEventListener("input", (e) => {
+        state.strength = Number(e.target.value);
+        document.getElementById("valStrength").textContent = String(state.strength);
+        updateFilterScalesOnly();
+      });
+
+      document.getElementById("rngDispersion").addEventListener("input", (e) => {
+        state.dispersion = Number(e.target.value);
+        document.getElementById("valDispersion").textContent = String(state.dispersion);
+        updateFilterScalesOnly();
+      });
+
+      document.getElementById("rngBlur").addEventListener("input", (e) => {
+        state.blur = Number(e.target.value);
+        document.getElementById("valBlur").textContent = `${state.blur.toFixed(1)}px`;
+        document.documentElement.style.setProperty("--center-blur", `${state.blur}px`);
+      });
+
+      document.getElementById("rngRim").addEventListener("input", (e) => {
+        const pct = Number(e.target.value);
+        state.rim = pct / 100;
+        document.getElementById("valRim").textContent = `${pct}%`;
+        document.documentElement.style.setProperty("--rim-opacity", String(state.rim));
+      });
+
+      document.getElementById("rngSpeed").addEventListener("input", (e) => {
+        state.speed = Number(e.target.value);
+        document.getElementById("valSpeed").textContent = `${state.speed.toFixed(1)}x`;
+        const rows = document.querySelectorAll(".marquee-row");
+        if (state.speed === 0) {
+          rows.forEach((r) => r.classList.add("paused"));
+        } else {
+          rows.forEach((r) => r.classList.remove("paused"));
+          const dur = (14 / state.speed).toFixed(2);
+          document.documentElement.style.setProperty("--marquee-dur", `${dur}s`);
+        }
+      });
+
+      document.getElementById("rngSmin").addEventListener("input", (e) => {
+        state.smin = Number(e.target.value);
+        document.getElementById("valSmin").textContent = `${state.smin}px`;
+      });
+    })();
+  </script>
+</body>
+</html>
