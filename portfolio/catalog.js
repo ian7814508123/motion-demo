@@ -190,5 +190,83 @@ window.HAIRLINE_CATALOG = [
         "unitSpace": false
       }
     ]
+  },
+  {
+    "name": "pin-matrix",
+    "title": "Pin Matrix",
+    "higherIntensity": "Packs more pins into the fixed isometric bed, stepping cleanly from 5×5 to 13×13.",
+    "description": "An N×N pin-art bed rises into a topographic dome under the pointer while the slider sets matrix density.",
+    "parameter": "density",
+    "unit": "",
+    "unitSpace": true,
+    "sourceFile": "hairline/hairline-pin-matrix.html",
+    "controls": [
+      {
+        "key": "intensity",
+        "label": "density",
+        "type": "range",
+        "min": 0,
+        "max": 1,
+        "step": 0.125,
+        "default": 0.5
+      }
+    ]
+  },
+  {
+    "name": "pin-matrix-plot",
+    "title": "Pin Matrix Plot",
+    "higherIntensity": "Increases voxel lattice resolution from 5 to 13 steps per axis across 1D, 2D, and 3D space.",
+    "description": "A monochrome 1D/2D/3D voxel space plotter with dynamic quadrant planes, AST formula dimension validation, drag-orbit in 3D, and harmonic wave play mode.",
+    "parameter": "density",
+    "unit": "",
+    "unitSpace": true,
+    "sourceFile": "hairline/hairline-pin-matrix-plot.html",
+    "controls": [
+      {
+        "key": "intensity",
+        "label": "density",
+        "type": "range",
+        "min": 0,
+        "max": 1,
+        "step": 0.125,
+        "default": 0.5
+      },
+      {
+        "key": "dim",
+        "label": "dimension",
+        "type": "stepper",
+        "min": 1,
+        "max": 3,
+        "step": 1,
+        "default": 3,
+        "labels": {
+          "1": "1D (X)",
+          "2": "2D (X,Y)",
+          "3": "3D (X,Y,Z)"
+        }
+      },
+      {
+        "key": "preset",
+        "label": "preset",
+        "type": "select",
+        "options": [
+          "1d-wave",
+          "2d-circle",
+          "2d-sine",
+          "3d-sphere",
+          "3d-torus",
+          "3d-ripple",
+          "3d-saddle"
+        ],
+        "default": "3d-sphere"
+      },
+      {
+        "key": "formula",
+        "label": "f =",
+        "type": "text",
+        "default": "x^2 + y^2 + z^2 = 0.62",
+        "placeholder": "x^2 + y^2 + z^2 = 0.62"
+      }
+    ]
   }
 ];

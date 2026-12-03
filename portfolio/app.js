@@ -410,6 +410,8 @@
       resetBtn.classList.toggle("is-dirty", dirty);
     };
 
+    const controlErrorSetters = new Map();
+
     const applyControlValue = (spec, value, { silent = false } = {}) => {
       controlValues.set(spec.key, value);
       if (!silent) {
@@ -420,7 +422,30 @@
           const el = Number(controlValues.get("elevation") ?? 30);
           handle?.setView?.(az, el);
         } else if (typeof handle?.setParam === "function") {
-          handle.setParam(spec.key, value);
+          try {
+            const res = handle.setParam(spec.key, value);
+            if (spec.key === "dim" || spec.key === "preset") {
+              controlErrorSetters.get("formula")?.("");
+            }
+            if (res && res.sync && typeof res.sync === "object") {
+              for (const [syncKey, syncVal] of Object.entries(res.sync)) {
+                const syncUpdater = controlUpdaters.get(syncKey);
+                if (syncUpdater) syncUpdater(syncVal, { silent: true });
+              }
+            }
+          } catch (err) {
+            if (err && err.sync && typeof err.sync === "object") {
+              for (const [syncKey, syncVal] of Object.entries(err.sync)) {
+                const syncUpdater = controlUpdaters.get(syncKey);
+                if (syncUpdater) syncUpdater(syncVal, { silent: true });
+              }
+            }
+            if (spec.key !== "formula" && controlErrorSetters.has("formula")) {
+              controlErrorSetters.get("formula")(err?.message || String(err));
+            } else {
+              throw err;
+            }
+          }
         }
       }
       checkDirty();
@@ -477,8 +502,9 @@
 
         controlUpdaters.set(key, (v, opts) => {
           inputEl.value = String(v);
-          renderReadout(v);
-          applyControlValue(spec, v, opts);
+          const snapped = Number(inputEl.value);
+          renderReadout(snapped);
+          applyControlValue(spec, snapped, opts);
         });
 
         itemEl.appendChild(labelEl);
@@ -560,6 +586,140 @@
         itemEl.appendChild(labelEl);
         itemEl.appendChild(segWrap);
         controlsGrid.appendChild(itemEl);
+      } else if (type === "stepper") {
+        const min = spec.min ?? 1;
+        const max = spec.max ?? 3;
+        const step = spec.step ?? 1;
+        const initVal = spec.default ?? max;
+        const labelsMap = spec.labels && typeof spec.labels === "object" ? spec.labels : null;
+        controlValues.set(key, initVal);
+
+        const itemEl = document.createElement("div");
+        itemEl.className = "dim-item dim-item--stepper";
+
+        const labelEl = document.createElement("span");
+        labelEl.className = "dim-label";
+        labelEl.textContent = labelText;
+
+        const stepWrap = document.createElement("div");
+        stepWrap.className = "dim-stepper";
+
+        const decBtn = document.createElement("button");
+        decBtn.type = "button";
+        decBtn.className = "mini-btn dim-step-btn";
+        decBtn.textContent = "−";
+        decBtn.setAttribute("aria-label", `Decrease ${labelText}`);
+
+        const valEl = document.createElement("span");
+        valEl.className = "dim-step-val";
+
+        const incBtn = document.createElement("button");
+        incBtn.type = "button";
+        incBtn.className = "mini-btn dim-step-btn";
+        incBtn.textContent = "+";
+        incBtn.setAttribute("aria-label", `Increase ${labelText}`);
+
+        const paint = (v) => {
+          valEl.textContent = labelsMap && labelsMap[v] ? String(labelsMap[v]) : String(v);
+          decBtn.disabled = v <= min;
+          incBtn.disabled = v >= max;
+        };
+        paint(initVal);
+
+        const nudge = (delta) => {
+          const cur = Number(controlValues.get(key) ?? initVal);
+          const next = Math.min(max, Math.max(min, cur + delta * step));
+          if (next === cur) return;
+          paint(next);
+          applyControlValue(spec, next);
+        };
+        decBtn.addEventListener("click", () => nudge(-1));
+        incBtn.addEventListener("click", () => nudge(1));
+
+        controlUpdaters.set(key, (v, opts) => {
+          const next = Math.min(max, Math.max(min, Number(v)));
+          paint(next);
+          applyControlValue(spec, next, opts);
+        });
+
+        stepWrap.appendChild(decBtn);
+        stepWrap.appendChild(valEl);
+        stepWrap.appendChild(incBtn);
+        itemEl.appendChild(labelEl);
+        itemEl.appendChild(stepWrap);
+        controlsGrid.appendChild(itemEl);
+      } else if (type === "text") {
+        const initVal = String(spec.default ?? "");
+        controlValues.set(key, initVal);
+
+        const itemEl = document.createElement("div");
+        itemEl.className = "dim-item dim-item--text";
+
+        const labelEl = document.createElement("label");
+        labelEl.className = "dim-label";
+        labelEl.htmlFor = ctrlId;
+        labelEl.textContent = labelText;
+
+        const inputEl = document.createElement("input");
+        inputEl.type = "text";
+        inputEl.className = "dim-text";
+        inputEl.id = ctrlId;
+        inputEl.spellcheck = false;
+        inputEl.autocomplete = "off";
+        inputEl.value = initVal;
+        if (spec.placeholder) inputEl.placeholder = String(spec.placeholder);
+
+        const errEl = document.createElement("span");
+        errEl.className = "dim-err";
+        errEl.setAttribute("role", "alert");
+        errEl.hidden = true;
+
+        const setErr = (msg) => {
+          if (msg) {
+            errEl.hidden = false;
+            errEl.textContent = msg;
+            inputEl.setAttribute("aria-invalid", "true");
+          } else {
+            errEl.hidden = true;
+            errEl.textContent = "";
+            inputEl.removeAttribute("aria-invalid");
+          }
+        };
+        controlErrorSetters.set(key, setErr);
+
+        const commit = (val, opts) => {
+          try {
+            applyControlValue(spec, val, opts);
+            setErr("");
+          } catch (err) {
+            setErr(err?.message || String(err));
+          }
+        };
+
+        let debounceTimer = 0;
+        inputEl.addEventListener("input", () => {
+          clearTimeout(debounceTimer);
+          debounceTimer = window.setTimeout(() => commit(inputEl.value), 180);
+        });
+        inputEl.addEventListener("keydown", (e) => {
+          if (e.key === "Enter") {
+            e.preventDefault();
+            clearTimeout(debounceTimer);
+            commit(inputEl.value);
+          }
+        });
+
+        controlUpdaters.set(key, (v, opts) => {
+          clearTimeout(debounceTimer);
+          const str = String(v ?? "");
+          inputEl.value = str;
+          commit(str, opts);
+        });
+
+        itemEl.appendChild(labelEl);
+        itemEl.appendChild(inputEl);
+        itemEl.appendChild(errEl);
+        controlsGrid.appendChild(itemEl);
       }
     }
 
@@ -569,6 +729,7 @@
         const defVal = spec.key === "intensity" ? (spec.default ?? 0.5) : spec.default;
         if (updater && defVal !== undefined) updater(defVal);
       }
+      handle?.resetView?.();
     });
 
     controlsBar.appendChild(resetBtn);
@@ -591,8 +752,13 @@
     let tourCtrl = null;
     let sweepBoard = null;
     let sweepPhase = 0;
+    let customPlaying = false;
 
     const stopPlay = () => {
+      if (customPlaying) {
+        handle?.setPlaying?.(false);
+        customPlaying = false;
+      }
       if (tourCtrl) {
         tourCtrl.stop();
         tourCtrl = null;
@@ -611,8 +777,11 @@
     }
 
     const startPlay = () => {
-      if (tourCtrl || sweepBoard) return;
-      if (typeof handle.sweep === "function") {
+      if (customPlaying || tourCtrl || sweepBoard) return;
+      if (typeof handle.setPlaying === "function") {
+        handle.setPlaying(true);
+        customPlaying = true;
+      } else if (typeof handle.sweep === "function") {
         sweepPhase = 0;
         sweepBoard = HL.register(stage, (dt) => {
           const curIntensity = Number(controlValues.get("intensity") ?? getGlobalIntensity());
@@ -631,7 +800,7 @@
     };
 
     playBtn.addEventListener("click", () => {
-      if (tourCtrl || sweepBoard) stopPlay();
+      if (customPlaying || tourCtrl || sweepBoard) stopPlay();
       else startPlay();
     });
 
@@ -647,7 +816,7 @@
       },
       startPlay,
       stopPlay,
-      isPlaying: () => Boolean(tourCtrl || sweepBoard),
+      isPlaying: () => Boolean(customPlaying || tourCtrl || sweepBoard),
     });
 
     // --- 同步寫入強度參數對照表 ---

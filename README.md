@@ -16,6 +16,8 @@
 | **Token Rack** (`token-rack`) | `stagger` | `stagger` (0 ms / 35 ms / 75 ms) | `hairline/hairline-token-rack.html` |
 | **Dial Louver** (`dial-louver`) | `opening`、`azimuth`、`elevation` | `opening` (42% / 82% / 100%) | `hairline/hairline-orbit-viewer.html` |
 | **Venetian Scroll** (`venetian-scroll`) | `gather`、`azimuth`、`elevation` | `gather` (30% / 72% / 100%) | `hairline/hairline-orbit-viewer.html` |
+| **Pin Matrix** (`pin-matrix`) | `density` | `density` (5 / 9 / 13) | `hairline/hairline-pin-matrix.html` |
+| **Pin Matrix Plot** (`pin-matrix-plot`) | `density`、`dimension`、`preset`、`f =` | `density` (5 / 9 / 13) | `hairline/hairline-pin-matrix-plot.html` |
 <!-- FIGURES:END -->
 
 ## 目錄與維護權責
