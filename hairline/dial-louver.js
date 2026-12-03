@@ -2,7 +2,7 @@
  * Dial Louver: two hinged architectural bi-fold louver shutters gliding along
  * a curved bay-window sill with an illuminance dot scale and sliding dial
  * rider. Sweeping the pointer scrubs opening width; the slider sets max width;
- * clicking left or right on the stage orbits the camera in 45° steps around 360°.
+ * clicking left or right on the stage orbits the camera in 45° steps around 360°
  */
 const {
   Cam, clamp, facing, fade, fillet, fit, flatDot, ghost, lerp, mk, open, place,
