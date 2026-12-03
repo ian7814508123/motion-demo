@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Portfolio</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23232327' stroke-width='1.5'%3E%3Cpath d='M12 3L21 8L12 13L3 8Z'/%3E%3Cpath d='M3 12L12 17L21 12'/%3E%3Cpath d='M3 16L12 21L21 16'/%3E%3C/svg%3E">
+  <script>
+    (() => {
+      const root = document.documentElement;
+      const params = new URLSearchParams(location.search);
+      const q = params.get("theme");
+      const saved = (() => { try { return localStorage.getItem("portfolio-theme"); } catch { return null; } })();
+      if (q === "light" || q === "dark") {
+        root.dataset.theme = q;
+      } else if (saved === "light" || saved === "dark") {
+        root.dataset.theme = saved;
+      }
+    })();
+  </script>
+  <link rel="stylesheet" href="./portfolio/styles.css">
+</head>
+<body>
+  <header class="site-bar" role="banner">
+    <div class="site-bar-inner">
+      <div class="brand">
+        <a href="#figures" class="brand-link" aria-label="Portfolio">
+          <span class="brand-name">Portfolio</span>
+        </a>
+        <span id="figure-count" class="count-pill"></span>
+      </div>
+
+      <div class="toolbar" role="region" aria-label="Global figure controls">
+        <div class="slider-group">
+          <label class="ctrl-label" for="global-intensity">intensity</label>
+          <input id="global-intensity" type="range" min="0" max="1" step="0.01" value="0.5">
+          <output id="global-intensity-val" for="global-intensity">0.50</output>
+        </div>
+        <div class="btn-group">
+          <button id="tour-all-btn" type="button" class="ctrl-btn" aria-pressed="false" title="Toggle guided tour on all figures">tour</button>
+          <button id="theme-btn" type="button" class="ctrl-btn" aria-label="Switch between light and dark theme">light</button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main class="doc-main">
+    <section id="figures" aria-labelledby="figures-title" class="doc-section">
+      <div class="doc-head">
+        <h1 id="figures-title" class="doc-h2">Figures</h1>
+      </div>
+
+      <p class="doc-p">
+        Every figure takes <code class="doc-code">intensity</code>, from 0 to 1. Here is what it turns up.
+      </p>
+
+      <ul id="figure-list" class="figure-list" aria-label="Interactive isometric figures"></ul>
+
+      <div class="table-scroll tbl-card" tabindex="0" role="region" aria-label="What intensity sets in each figure">
+        <table class="intensity" data-intensity="true">
+          <thead>
+            <tr>
+              <th>Figure</th>
+              <th>Parameter</th>
+              <th>0</th>
+              <th>0.5</th>
+              <th>1</th>
+            </tr>
+          </thead>
+          <tbody id="intensity-tbody"></tbody>
+        </table>
+      </div>
+
+      <footer class="doc-foot" role="contentinfo">
+        <span class="doc-hint">
+          Sync new works: <code class="doc-code">node scripts/sync-figures.mjs</code>
+        </span>
+      </footer>
+    </section>
+  </main>
+
+  <script src="./portfolio/kernel.js"></script>
+  <script src="./portfolio/figures.bundle.js"></script>
+  <script src="./portfolio/catalog.js"></script>
+  <script src="./portfolio/app.js"></script>
+</body>
+</html>
