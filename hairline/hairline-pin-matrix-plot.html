@@ -1,1948 +1,2149 @@
 <!doctype html>
 <html lang="en">
+
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Hairline · pin-matrix-plot</title>
-<link rel="icon" href="data:,">
-<style>
-  :root { color-scheme: light; --ground: #ffffff; --ink: #232327; --muted: #6f6f78; --line: #e0e0e4; }
-  @media (prefers-color-scheme: dark) {
-    :root:not([data-theme="light"]) { color-scheme: dark; --ground: #08090a; --ink: #d0d6e0; --muted: #8a8c95; --line: #29292d; }
-  }
-  :root[data-theme="dark"] { color-scheme: dark; --ground: #08090a; --ink: #d0d6e0; --muted: #8a8c95; --line: #29292d; }
-  :root[data-theme="light"] { color-scheme: light; }
-  * { box-sizing: border-box; }
-  body {
-    margin: 0; min-height: 100vh; display: grid; place-items: center; padding: 24px 16px;
-    background: var(--ground); color: var(--ink);
-    font: 13px/1.5 ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif; -webkit-font-smoothing: antialiased;
-  }
-  main { width: 100%; max-width: 640px; }
-  .plate { position: relative; border: 1px solid var(--line); border-radius: 14px; overflow: hidden; }
-  .tag, .label, output, button, input[type="text"], .prefix, .hint, .dim-badge {
-    font: 11px/1 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; letter-spacing: 0.02em;
-  }
-  .tag { position: absolute; top: 12px; z-index: 1; color: var(--muted); pointer-events: none; }
-  #name { left: 14px; }
-  #read { right: 14px; color: var(--ink); font-variant-numeric: tabular-nums; }
-  .controls { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; margin-top: 14px; }
-  .label { color: var(--muted); }
-  .stepper { display: inline-flex; align-items: center; gap: 6px; }
-  .stepper button { width: 28px; height: 28px; padding: 0; font-size: 13px; }
-  .stepper button:disabled { opacity: 0.35; cursor: not-allowed; }
-  .dim-badge { min-width: 9ch; text-align: center; color: var(--ink); }
-  input[type="range"] {
-    flex: 1 1 88px; min-width: 64px; height: 32px; margin: 0; background: transparent; cursor: pointer;
-    -webkit-appearance: none; appearance: none;
-  }
-  input[type="range"]::-webkit-slider-runnable-track { height: 1px; background: var(--muted); }
-  input[type="range"]::-webkit-slider-thumb {
-    -webkit-appearance: none; width: 13px; height: 13px; margin-top: -6px; border-radius: 50%;
-    border: 1px solid var(--ink); background: var(--ground);
-  }
-  input[type="range"]::-moz-range-track { height: 1px; background: var(--muted); }
-  input[type="range"]::-moz-range-thumb { width: 11px; height: 11px; border-radius: 50%; border: 1px solid var(--ink); background: var(--ground); }
-  input[type="range"]:focus-visible, button:focus-visible, input[type="text"]:focus-visible {
-    outline: 1.5px solid var(--ink); outline-offset: 2px;
-  }
-  output { min-width: 2.5ch; text-align: right; font-variant-numeric: tabular-nums; }
-  button {
-    height: 30px; padding: 0 11px; border: 1px solid var(--line); border-radius: 8px;
-    background: transparent; color: var(--ink); cursor: pointer;
-  }
-  button[aria-pressed="true"], .chip.active {
-    background: var(--ink); color: var(--ground); border-color: var(--ink);
-  }
-  .formula-row { display: flex; align-items: center; gap: 8px; margin-top: 10px; }
-  .formula-box {
-    flex: 1 1 auto; display: flex; align-items: center; gap: 6px;
-    height: 34px; padding: 0 10px; border: 1px solid var(--line); border-radius: 8px;
-    background: transparent;
-  }
-  .formula-box:focus-within { border-color: var(--ink); }
-  .prefix { color: var(--muted); user-select: none; white-space: nowrap; }
-  input[type="text"] {
-    flex: 1 1 auto; min-width: 0; border: 0; padding: 0; background: transparent;
-    color: var(--ink); font-size: 12px; line-height: 1.2; outline: none;
-  }
-  .presets { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
-  .chip { height: 26px; padding: 0 10px; border-radius: 999px; font-size: 11px; }
-  #expr-error {
-    margin: 8px 0 0; padding-left: 10px; border-left: 1px solid var(--ink);
-    color: var(--ink); font-size: 12px;
-  }
-  #means { margin: 14px 0 0; text-wrap: pretty; }
-  .hint { margin: 6px 0 0; color: var(--muted); line-height: 1.6; }
-</style>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Hairline · pin-matrix-plot</title>
+  <link rel="icon" href="data:,">
+  <style>
+    :root {
+      color-scheme: light;
+      --ground: #ffffff;
+      --ink: #232327;
+      --muted: #6f6f78;
+      --line: #e0e0e4;
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :root:not([data-theme="light"]) {
+        color-scheme: dark;
+        --ground: #08090a;
+        --ink: #d0d6e0;
+        --muted: #8a8c95;
+        --line: #29292d;
+      }
+    }
+
+    :root[data-theme="dark"] {
+      color-scheme: dark;
+      --ground: #08090a;
+      --ink: #d0d6e0;
+      --muted: #8a8c95;
+      --line: #29292d;
+    }
+
+    :root[data-theme="light"] {
+      color-scheme: light;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      display: grid;
+      place-items: center;
+      padding: 24px 16px;
+      background: var(--ground);
+      color: var(--ink);
+      font: 13px/1.5 ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    main {
+      width: 100%;
+      max-width: 640px;
+    }
+
+    .plate {
+      position: relative;
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      overflow: hidden;
+    }
+
+    .tag,
+    .label,
+    output,
+    button,
+    input[type="text"],
+    .prefix,
+    .hint,
+    .dim-badge {
+      font: 11px/1 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      letter-spacing: 0.02em;
+    }
+
+    .tag {
+      position: absolute;
+      top: 12px;
+      z-index: 1;
+      color: var(--muted);
+      pointer-events: none;
+    }
+
+    #name {
+      left: 14px;
+    }
+
+    #read {
+      right: 14px;
+      color: var(--ink);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px 12px;
+      margin-top: 14px;
+    }
+
+    .label {
+      color: var(--muted);
+    }
+
+    .stepper {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .stepper button {
+      width: 28px;
+      height: 28px;
+      padding: 0;
+      font-size: 13px;
+    }
+
+    .stepper button:disabled {
+      opacity: 0.35;
+      cursor: not-allowed;
+    }
+
+    .dim-badge {
+      min-width: 9ch;
+      text-align: center;
+      color: var(--ink);
+    }
+
+    input[type="range"] {
+      flex: 1 1 88px;
+      min-width: 64px;
+      height: 32px;
+      margin: 0;
+      background: transparent;
+      cursor: pointer;
+      -webkit-appearance: none;
+      appearance: none;
+    }
+
+    input[type="range"]::-webkit-slider-runnable-track {
+      height: 1px;
+      background: var(--muted);
+    }
+
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      width: 13px;
+      height: 13px;
+      margin-top: -6px;
+      border-radius: 50%;
+      border: 1px solid var(--ink);
+      background: var(--ground);
+    }
+
+    input[type="range"]::-moz-range-track {
+      height: 1px;
+      background: var(--muted);
+    }
+
+    input[type="range"]::-moz-range-thumb {
+      width: 11px;
+      height: 11px;
+      border-radius: 50%;
+      border: 1px solid var(--ink);
+      background: var(--ground);
+    }
+
+    input[type="range"]:focus-visible,
+    button:focus-visible,
+    input[type="text"]:focus-visible {
+      outline: 1.5px solid var(--ink);
+      outline-offset: 2px;
+    }
+
+    output {
+      min-width: 2.5ch;
+      text-align: right;
+      font-variant-numeric: tabular-nums;
+    }
+
+    button {
+      height: 30px;
+      padding: 0 11px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: transparent;
+      color: var(--ink);
+      cursor: pointer;
+    }
+
+    button[aria-pressed="true"],
+    .chip.active {
+      background: var(--ink);
+      color: var(--ground);
+      border-color: var(--ink);
+    }
+
+    .formula-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-top: 10px;
+    }
+
+    .formula-box {
+      flex: 1 1 auto;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      height: 34px;
+      padding: 0 10px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: transparent;
+    }
+
+    .formula-box:focus-within {
+      border-color: var(--ink);
+    }
+
+    .prefix {
+      color: var(--muted);
+      user-select: none;
+      white-space: nowrap;
+    }
+
+    input[type="text"] {
+      flex: 1 1 auto;
+      min-width: 0;
+      border: 0;
+      padding: 0;
+      background: transparent;
+      color: var(--ink);
+      font-size: 12px;
+      line-height: 1.2;
+      outline: none;
+    }
+
+    .presets {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 8px;
+    }
+
+    .chip {
+      height: 26px;
+      padding: 0 10px;
+      border-radius: 999px;
+      font-size: 11px;
+    }
+
+    #expr-error {
+      margin: 8px 0 0;
+      padding-left: 10px;
+      border-left: 1px solid var(--ink);
+      color: var(--ink);
+      font-size: 12px;
+    }
+
+    #means {
+      margin: 14px 0 0;
+      text-wrap: pretty;
+    }
+
+    .hint {
+      margin: 6px 0 0;
+      color: var(--muted);
+      line-height: 1.6;
+    }
+  </style>
 </head>
+
 <body>
-<main>
-  <div class="plate">
-    <span class="tag" id="name"></span>
-    <span class="tag" id="read">3D · rest</span>
-    <div id="stage"></div>
-  </div>
-  <div class="controls">
-    <span class="label">dim</span>
-    <div class="stepper" role="group" aria-label="Dimension selector">
-      <button id="dim-dec" type="button" aria-label="Decrease dimension">−</button>
-      <span id="dim-val" class="dim-badge">3D (X,Y,Z)</span>
-      <button id="dim-inc" type="button" aria-label="Increase dimension">+</button>
+  <main>
+    <div class="plate">
+      <span class="tag" id="name"></span>
+      <span class="tag" id="read">3D · rest</span>
+      <div id="stage"></div>
     </div>
-    <label class="label" for="intensity">density</label>
-    <input id="intensity" type="range" min="5" max="13" step="1" value="9">
-    <output id="value" for="intensity">9</output>
-    <button id="theme" type="button" aria-label="Switch between the light and the dark theme"></button>
-    <button id="play" type="button" aria-pressed="false">play</button>
-    <button id="reset-view" type="button" title="Reset 3D view">reset</button>
-  </div>
-  <form class="formula-row" id="formula-form" autocomplete="off">
-    <label class="formula-box" for="formula">
-      <span class="prefix" id="formula-prefix">3D</span>
-      <input id="formula" type="text" spellcheck="false" aria-label="Function or equation">
-    </label>
-    <button type="submit">plot</button>
-  </form>
-  <div class="presets" id="presets"></div>
-  <p id="expr-error" role="alert" hidden></p>
-  <p id="means"></p>
-  <p class="hint">1D 單線浮起 · 2D 平面浮起 · 3D 向外擴展／拖曳旋轉視角（1D: f(x) · 2D: y=f(x) / f(x,y)=0 · 3D: z=f(x,y) / f(x,y,z)=0）</p>
-</main>
-<script id="hl-kernel">
-/* hairline kernel sha256:346b48bdef2cdfafd5343eba01494255cf75f9c078e6fcd1aafc62bab62980a1 */
-/*
- * HL: everything a figure may call. Read this index; the code under it is the
- * package's src/core, unchanged, and a figure should not need to read it.
- *
- * Every figure is drawn in a 400 × 320 viewBox. World space is x/y on the
- * ground and z up. Plates are filled with the ground colour and painted back
- * to front, so a nearer one covers a farther one: append in that order. At
- * the default camera, Cam(45, 0.5, S), +x runs down to the right and +y down
- * to the left, so the corner with the largest x and y is nearest the viewer:
- * append by ascending x + y, from the far corner (smallest x and y) to it.
- *
- * Camera
- *   Cam(azDeg, k, S)                       a camera: azimuth in degrees, k = sin(elevation) (0.5 is the 2:1 view), S = scale
- *   fit(C, points, cx, cy)                 centres the box of [x, y, z] points on (cx, cy); call it once, before proj
- *                                          it only centres, it never scales: choose S by trying values, with the most extreme pose in points.
- *                                          The six figures use S 1.42 to 2.12; the boxes they fit come out 230 to 310 wide and 180 to 245 tall
- *   proj(C)                                returns P(x, y, z), which gives [sx, sy]
- *   unproj(C, sx, sy, z)                   the world [x, y] under a screen point, on the plane at height z
- *   facing(C)                              returns front(sample): whether a ring sample faces the camera
- * Rounded solids
- *   rrect(u0, v0, u1, v1, r, n)            a rounded rectangle, as a ring of samples {u, v, nu, nv}
- *   circ(R, n)                             a circle, as a ring
- *   rings(x0, y0, x1, y1, r, b)            [ring, inner]: a rounded footprint and its crease ring, inset by b
- *                                          r, the corner radius, is cut to half the shorter side. b, the crease's inset in world units
- *                                          (0.6 to 2.2 in the figures), must stay under half the shorter side or the crease turns inside out
- *   prism(P, front, ring, inner, z0, z1)   {sil, crease}: a solid standing from z0 to z1, as two path strings
- *   ringAt(P, ring, z)                     the ring's points, projected at height z
- *   run(ring, keep)                        the one cyclic run of samples that pass keep
- *   hull(points)                           the convex hull of screen points
- *   extremes(P, ring)                      [left, right, nearest] samples: where dashed drops fall from
- *   fillet(points, radii, n)               rounds every vertex of a closed polygon; returns the new points
- *                                          radii is an array, one radius per vertex, each cut to half its shorter edge; a single number gives NaN.
- *                                          n is the steps round each corner, default 4: each vertex becomes n + 1 points
- *   ghost(P, front, ring, z0, depth)       a reflection's path {d, y0, y1}; reflect() draws it for you
- * Paths and numbers
- *   poly(points)                           a closed path string
- *   open(points)                           an open polyline string
- *   seg(a, b)                              one segment between two screen points [sx, sy], as its own subpath; project world points with P first
- *   clamp(v, a, b)
- *   lerp(a, b, t)
- *   rad(deg)
- *   r2(n)                                  two decimals
- * The continuous clock: one spring per moving number
- *   spring(x, opts)                        at rest on x; write .t to retarget; opts {k, c, m, eps}, default k 100, c 18, m 1
- *   stepS(sp, dt)                          advances by dt seconds; returns whether it is still moving
- * The discrete clock: a 700ms tween on (.32, .72, 0, 1)
- *   tween(v, dur)                          at rest on v; dur defaults to 700 (ms)
- *   tset(tw, to, now, delay)               retargets from where it is, after delay ms: the stagger
- *                                          the same target again does nothing, so calling it on every pointer move is safe
- *   tval(tw, now)                          its value at now
- *   tdone(tw, now)                         whether it has landed
- *   bezier(x1, y1, x2, y2)                 a CSS cubic-bezier, as a function of progress
- *   EASE_LIFT                              the lift curve itself
- *   reducedMotion()                        true when the reader asked for less motion; springs and tweens already land at once
- *   setReducedMotion(on)                   the loop's business, not a figure's
- * Drawing
- *   mk(tag, attrs, parent)                 one svg element: the only way a figure makes a node
- *   solid(parent)                          {g, sil, cr}: a group holding a silhouette path and a crease path
- *   put(solid, paths)                      writes prism()'s {sil, crease} into solid()'s {sil, cr}: sil into sil, crease into cr
- *   flatDot(parent, C, r, cls)             a dot lying on the ground plane; cls is "dot", "dot m" or "dot off"
- *   place(el, point)                       moves a dot or a circle to [sx, sy]
- *   reflect(svg, parent, P, front, ring, z0, depth)   a fading mirror under a solid
- *   fade(svg, y0, y1, a0)                  a vertical fade, as a mask; returns the value for a mask attribute
- * Life
- *   register(stage, tick)                  joins the one frame loop; tick(dt in seconds, now in ms) returns true to ask for another frame; gives {wake, unregister}
- *   pointer(stage, handlers)               {move(point), down(point), leave()}, points in viewBox units; returns its disposer
- *   disposer()                             {add, on, dispose}: collects tear-down, so destroy is bag.dispose
- * The bench's business, not a figure's
- *   css(lightDark)
- *   inject(root)
- *   tour(stage, stops, onStop)             an unseen pointer that walks the stops, [x, y] in viewBox units or null to leave, and gives way to a real one; onStop(i) on each arrival; returns {stop}
- *   LAP                                    the default stops: a diamond around the centre, then a leave
- *
- * Classes, on path, polygon, ellipse and line. They are the whole palette; a
- * figure sets no colour, width or fill of its own.
- *     (none)   filled with the ground colour, medium stroke
- *     sil      the silhouette's stroke        hi    the bright stroke: the only highlight
- *     lo       the dim stroke                 nf    no fill        fo   fill only, no stroke
- *     dash     a dashed guide
- *     dot      a bright dot                   dot m   a medium dot     dot off   a dim dot
- */
-var HL = (() => {
-  var __defProp = Object.defineProperty;
-  var __getOwnPropDesc = Object.getOwnPropertyDescriptor;
-  var __getOwnPropNames = Object.getOwnPropertyNames;
-  var __hasOwnProp = Object.prototype.hasOwnProperty;
-  var __export = (target, all) => {
-    for (var name in all)
-      __defProp(target, name, { get: all[name], enumerable: true });
-  };
-  var __copyProps = (to, from, except, desc) => {
-    if (from && typeof from === "object" || typeof from === "function") {
-      for (let key of __getOwnPropNames(from))
-        if (!__hasOwnProp.call(to, key) && key !== except)
-          __defProp(to, key, { get: () => from[key], enumerable: !(desc = __getOwnPropDesc(from, key)) || desc.enumerable });
-    }
-    return to;
-  };
-  var __toCommonJS = (mod) => __copyProps(__defProp({}, "__esModule", { value: true }), mod);
-
-  // packages/hairline/src/core/kernel.ts
-  var kernel_exports = {};
-  __export(kernel_exports, {
-    Cam: () => Cam,
-    EASE_LIFT: () => EASE_LIFT,
-    LAP: () => LAP,
-    bezier: () => bezier,
-    circ: () => circ,
-    clamp: () => clamp,
-    css: () => css,
-    disposer: () => disposer,
-    extremes: () => extremes,
-    facing: () => facing,
-    fade: () => fade,
-    fillet: () => fillet,
-    fit: () => fit,
-    flatDot: () => flatDot,
-    ghost: () => ghost,
-    hull: () => hull,
-    inject: () => inject,
-    lerp: () => lerp,
-    mk: () => mk,
-    open: () => open,
-    place: () => place,
-    pointer: () => pointer,
-    poly: () => poly,
-    prism: () => prism,
-    proj: () => proj,
-    put: () => put,
-    r2: () => r2,
-    rad: () => rad,
-    reducedMotion: () => reducedMotion,
-    reflect: () => reflect,
-    register: () => register,
-    ringAt: () => ringAt,
-    rings: () => rings,
-    rrect: () => rrect,
-    run: () => run,
-    seg: () => seg,
-    setReducedMotion: () => setReducedMotion,
-    solid: () => solid,
-    spring: () => spring,
-    stepS: () => stepS,
-    tdone: () => tdone,
-    tour: () => tour,
-    tset: () => tset,
-    tval: () => tval,
-    tween: () => tween,
-    unproj: () => unproj
-  });
-
-  // packages/hairline/src/core/iso.ts
-  var clamp = (v, a, b) => Math.max(a, Math.min(b, v));
-  var lerp = (a, b, t) => a + (b - a) * t;
-  var rad = (d) => d * Math.PI / 180;
-  var r2 = (n) => Math.round(n * 100) / 100;
-  var poly = (pts) => "M" + pts.map((p) => r2(p[0]) + " " + r2(p[1])).join("L") + "Z";
-  var seg = (a, b) => `M${r2(a[0])} ${r2(a[1])}L${r2(b[0])} ${r2(b[1])}`;
-  var open = (pts) => pts.length < 2 ? "" : "M" + pts.map((p) => r2(p[0]) + " " + r2(p[1])).join("L");
-  var Cam = (azDeg, k, S) => ({ az: rad(azDeg), k, S, ox: 0, oy: 0 });
-  function proj(C) {
-    const c = Math.cos(C.az), s = Math.sin(C.az), zf = Math.sqrt(1 - C.k * C.k);
-    return (x, y, z) => {
-      const X = x * c - y * s, Y = x * s + y * c;
-      return [C.ox + C.S * X, C.oy + C.S * (Y * C.k - z * zf)];
-    };
-  }
-  function unproj(C, sx, sy, z) {
-    const c = Math.cos(C.az), s = Math.sin(C.az), zf = Math.sqrt(1 - C.k * C.k);
-    const X = (sx - C.ox) / C.S, Y = ((sy - C.oy) / C.S + z * zf) / C.k;
-    return [X * c + Y * s, -X * s + Y * c];
-  }
-  function fit(C, pts, cx, cy) {
-    C.ox = 0;
-    C.oy = 0;
-    const P = proj(C);
-    let a = 1e9, b = -1e9, c = 1e9, d = -1e9;
-    for (const p of pts) {
-      const q = P(p[0], p[1], p[2]);
-      a = Math.min(a, q[0]);
-      b = Math.max(b, q[0]);
-      c = Math.min(c, q[1]);
-      d = Math.max(d, q[1]);
-    }
-    C.ox = cx - (a + b) / 2;
-    C.oy = cy - (c + d) / 2;
-  }
-  function rrect(u0, v0, u1, v1, r, n = 4) {
-    r = Math.max(0, Math.min(r, (u1 - u0) / 2, (v1 - v0) / 2));
-    const out = [];
-    for (const [cu, cv, a0] of [[u1 - r, v1 - r, 0], [u0 + r, v1 - r, 90], [u0 + r, v0 + r, 180], [u1 - r, v0 + r, 270]])
-      for (let k = 0; k <= n; k++) {
-        const a = rad(a0 + 90 * k / n), ca = Math.cos(a), sa = Math.sin(a);
-        out.push({ u: cu + r * ca, v: cv + r * sa, nu: ca, nv: sa });
-      }
-    return out;
-  }
-  function circ(R, n = 96) {
-    const out = [];
-    for (let k = 0; k < n; k++) {
-      const a = k / n * Math.PI * 2, ca = Math.cos(a), sa = Math.sin(a);
-      out.push({ u: R * ca, v: R * sa, nu: ca, nv: sa });
-    }
-    return out;
-  }
-  function hull(input) {
-    const pts = input.slice().sort((a, b) => a[0] - b[0] || a[1] - b[1]);
-    const x = (o, a, b) => (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]);
-    const lo = [], up = [];
-    for (const p of pts) {
-      while (lo.length > 1 && x(lo[lo.length - 2], lo[lo.length - 1], p) <= 0) lo.pop();
-      lo.push(p);
-    }
-    for (let i = pts.length - 1; i >= 0; i--) {
-      const p = pts[i];
-      while (up.length > 1 && x(up[up.length - 2], up[up.length - 1], p) <= 0) up.pop();
-      up.push(p);
-    }
-    lo.pop();
-    up.pop();
-    return lo.concat(up);
-  }
-  var ringAt = (P, ring, z) => ring.map((q) => P(q.u, q.v, z));
-  var facing = (C) => {
-    const s = Math.sin(C.az), c = Math.cos(C.az);
-    return (q) => q.nu * s + q.nv * c >= -1e-6;
-  };
-  function run(ring, keep) {
-    const n = ring.length;
-    let s = -1;
-    for (let i = 0; i < n; i++) if (keep(ring[i]) && !keep(ring[(i + n - 1) % n])) {
-      s = i;
-      break;
-    }
-    if (s < 0) return keep(ring[0]) ? ring.slice() : [];
-    const out = [];
-    for (let k = 0; k < n && keep(ring[(s + k) % n]); k++) out.push(ring[(s + k) % n]);
-    return out;
-  }
-  function prism(P, front, ring, inner, z0, z1) {
-    return {
-      sil: poly(hull(ringAt(P, ring, z1).concat(ringAt(P, ring, z0)))),
-      crease: inner ? open(ringAt(P, run(inner, front), z1)) : ""
-    };
-  }
-  var rings = (x0, y0, x1, y1, r, b) => [
-    rrect(x0, y0, x1, y1, r),
-    rrect(x0 + b, y0 + b, x1 - b, y1 - b, Math.max(0.3, r - b))
-  ];
-  function extremes(P, ring) {
-    const pr = ring.map((q) => P(q.u, q.v, 0));
-    let a = 0, b = 0, c = 0;
-    pr.forEach((p, k) => {
-      if (p[0] < pr[a][0]) a = k;
-      if (p[0] > pr[b][0]) b = k;
-      if (p[1] > pr[c][1]) c = k;
-    });
-    return [ring[a], ring[b], ring[c]];
-  }
-  function fillet(pts, rs, n = 4) {
-    const m = pts.length, out = [];
-    for (let i = 0; i < m; i++) {
-      const a = pts[(i + m - 1) % m], p = pts[i], b = pts[(i + 1) % m];
-      const la = Math.hypot(a[0] - p[0], a[1] - p[1]), lb = Math.hypot(b[0] - p[0], b[1] - p[1]);
-      const t = Math.min(rs[i], la / 2, lb / 2);
-      const p1 = [p[0] + (a[0] - p[0]) / la * t, p[1] + (a[1] - p[1]) / la * t];
-      const p2 = [p[0] + (b[0] - p[0]) / lb * t, p[1] + (b[1] - p[1]) / lb * t];
-      for (let k = 0; k <= n; k++) {
-        const s = k / n, w = 1 - s;
-        out.push([w * w * p1[0] + 2 * w * s * p[0] + s * s * p2[0], w * w * p1[1] + 2 * w * s * p[1] + s * s * p2[1]]);
-      }
-    }
-    return out;
-  }
-  function ghost(P, front, ring, z0, depth) {
-    const f = run(ring, front), lowP = ringAt(P, f, z0 - depth);
-    return {
-      d: open(lowP) + [f[0], f[f.length - 1]].map((q) => seg(P(q.u, q.v, z0), P(q.u, q.v, z0 - depth))).join(""),
-      y0: Math.min(...ringAt(P, f, z0).map((p) => p[1])),
-      y1: Math.max(...lowP.map((p) => p[1])) + 2
-    };
-  }
-
-  // packages/hairline/src/core/motion.ts
-  var reduced = false;
-  var setReducedMotion = (on) => {
-    reduced = on;
-  };
-  var reducedMotion = () => reduced;
-  function spring(x, o = {}) {
-    return { x, v: 0, t: x, k: o.k ?? 100, c: o.c ?? 18, m: o.m ?? 1, eps: o.eps ?? 0.01 };
-  }
-  function stepS(sp, dt) {
-    if (reduced) {
-      sp.x = sp.t;
-      sp.v = 0;
-      return false;
-    }
-    const n = Math.max(1, Math.ceil(dt * 240)), h = dt / n;
-    for (let i = 0; i < n; i++) {
-      const a = (-sp.k * (sp.x - sp.t) - sp.c * sp.v) / sp.m;
-      sp.v += a * h;
-      sp.x += sp.v * h;
-    }
-    if (Math.abs(sp.x - sp.t) < sp.eps && Math.abs(sp.v) < sp.eps * 10) {
-      sp.x = sp.t;
-      sp.v = 0;
-      return false;
-    }
-    return true;
-  }
-  function bezier(x1, y1, x2, y2) {
-    const cx = 3 * x1, bx = 3 * (x2 - x1) - cx, ax = 1 - cx - bx;
-    const cy = 3 * y1, by = 3 * (y2 - y1) - cy, ay = 1 - cy - by;
-    const X = (u) => ((ax * u + bx) * u + cx) * u;
-    const Y = (u) => ((ay * u + by) * u + cy) * u;
-    const dX = (u) => (3 * ax * u + 2 * bx) * u + cx;
-    return (t) => {
-      if (t <= 0) return 0;
-      if (t >= 1) return 1;
-      let u = t;
-      for (let i = 0; i < 8; i++) {
-        const e = X(u) - t;
-        if (Math.abs(e) < 1e-5) break;
-        const d = dX(u);
-        if (Math.abs(d) < 1e-6) break;
-        u -= e / d;
-      }
-      if (!(u >= 0 && u <= 1) || Math.abs(X(u) - t) > 1e-4) {
-        let lo = 0, hi = 1;
-        u = t;
-        for (let i = 0; i < 24; i++) {
-          if (X(u) < t) lo = u;
-          else hi = u;
-          u = (lo + hi) / 2;
+    <div class="controls">
+      <span class="label">dim</span>
+      <div class="stepper" role="group" aria-label="Dimension selector">
+        <button id="dim-dec" type="button" aria-label="Decrease dimension">−</button>
+        <span id="dim-val" class="dim-badge">3D (X,Y,Z)</span>
+        <button id="dim-inc" type="button" aria-label="Increase dimension">+</button>
+      </div>
+      <label class="label" for="intensity">density</label>
+      <input id="intensity" type="range" min="5" max="13" step="1" value="9">
+      <output id="value" for="intensity">9</output>
+      <button id="theme" type="button" aria-label="Switch between the light and the dark theme"></button>
+      <button id="play" type="button" aria-pressed="false">play</button>
+      <button id="reset-view" type="button" title="Reset 3D view">reset</button>
+    </div>
+    <form class="formula-row" id="formula-form" autocomplete="off">
+      <label class="formula-box" for="formula">
+        <span class="prefix" id="formula-prefix">3D</span>
+        <input id="formula" type="text" spellcheck="false" aria-label="Function or equation">
+      </label>
+      <button type="submit">plot</button>
+    </form>
+    <div class="presets" id="presets"></div>
+    <p id="expr-error" role="alert" hidden></p>
+    <p id="means"></p>
+    <p class="hint">1D 單線浮起 · 2D 平面浮起 · 3D 向外擴展／拖曳旋轉視角（1D: f(x) · 2D: y=f(x) / f(x,y)=0 · 3D: z=f(x,y) / f(x,y,z)=0）</p>
+  </main>
+  <script id="hl-kernel">
+    /* hairline kernel sha256:346b48bdef2cdfafd5343eba01494255cf75f9c078e6fcd1aafc62bab62980a1 */
+    /*
+     * HL: everything a figure may call. Read this index; the code under it is the
+     * package's src/core, unchanged, and a figure should not need to read it.
+     *
+     * Every figure is drawn in a 400 × 320 viewBox. World space is x/y on the
+     * ground and z up. Plates are filled with the ground colour and painted back
+     * to front, so a nearer one covers a farther one: append in that order. At
+     * the default camera, Cam(45, 0.5, S), +x runs down to the right and +y down
+     * to the left, so the corner with the largest x and y is nearest the viewer:
+     * append by ascending x + y, from the far corner (smallest x and y) to it.
+     *
+     * Camera
+     *   Cam(azDeg, k, S)                       a camera: azimuth in degrees, k = sin(elevation) (0.5 is the 2:1 view), S = scale
+     *   fit(C, points, cx, cy)                 centres the box of [x, y, z] points on (cx, cy); call it once, before proj
+     *                                          it only centres, it never scales: choose S by trying values, with the most extreme pose in points.
+     *                                          The six figures use S 1.42 to 2.12; the boxes they fit come out 230 to 310 wide and 180 to 245 tall
+     *   proj(C)                                returns P(x, y, z), which gives [sx, sy]
+     *   unproj(C, sx, sy, z)                   the world [x, y] under a screen point, on the plane at height z
+     *   facing(C)                              returns front(sample): whether a ring sample faces the camera
+     * Rounded solids
+     *   rrect(u0, v0, u1, v1, r, n)            a rounded rectangle, as a ring of samples {u, v, nu, nv}
+     *   circ(R, n)                             a circle, as a ring
+     *   rings(x0, y0, x1, y1, r, b)            [ring, inner]: a rounded footprint and its crease ring, inset by b
+     *                                          r, the corner radius, is cut to half the shorter side. b, the crease's inset in world units
+     *                                          (0.6 to 2.2 in the figures), must stay under half the shorter side or the crease turns inside out
+     *   prism(P, front, ring, inner, z0, z1)   {sil, crease}: a solid standing from z0 to z1, as two path strings
+     *   ringAt(P, ring, z)                     the ring's points, projected at height z
+     *   run(ring, keep)                        the one cyclic run of samples that pass keep
+     *   hull(points)                           the convex hull of screen points
+     *   extremes(P, ring)                      [left, right, nearest] samples: where dashed drops fall from
+     *   fillet(points, radii, n)               rounds every vertex of a closed polygon; returns the new points
+     *                                          radii is an array, one radius per vertex, each cut to half its shorter edge; a single number gives NaN.
+     *                                          n is the steps round each corner, default 4: each vertex becomes n + 1 points
+     *   ghost(P, front, ring, z0, depth)       a reflection's path {d, y0, y1}; reflect() draws it for you
+     * Paths and numbers
+     *   poly(points)                           a closed path string
+     *   open(points)                           an open polyline string
+     *   seg(a, b)                              one segment between two screen points [sx, sy], as its own subpath; project world points with P first
+     *   clamp(v, a, b)
+     *   lerp(a, b, t)
+     *   rad(deg)
+     *   r2(n)                                  two decimals
+     * The continuous clock: one spring per moving number
+     *   spring(x, opts)                        at rest on x; write .t to retarget; opts {k, c, m, eps}, default k 100, c 18, m 1
+     *   stepS(sp, dt)                          advances by dt seconds; returns whether it is still moving
+     * The discrete clock: a 700ms tween on (.32, .72, 0, 1)
+     *   tween(v, dur)                          at rest on v; dur defaults to 700 (ms)
+     *   tset(tw, to, now, delay)               retargets from where it is, after delay ms: the stagger
+     *                                          the same target again does nothing, so calling it on every pointer move is safe
+     *   tval(tw, now)                          its value at now
+     *   tdone(tw, now)                         whether it has landed
+     *   bezier(x1, y1, x2, y2)                 a CSS cubic-bezier, as a function of progress
+     *   EASE_LIFT                              the lift curve itself
+     *   reducedMotion()                        true when the reader asked for less motion; springs and tweens already land at once
+     *   setReducedMotion(on)                   the loop's business, not a figure's
+     * Drawing
+     *   mk(tag, attrs, parent)                 one svg element: the only way a figure makes a node
+     *   solid(parent)                          {g, sil, cr}: a group holding a silhouette path and a crease path
+     *   put(solid, paths)                      writes prism()'s {sil, crease} into solid()'s {sil, cr}: sil into sil, crease into cr
+     *   flatDot(parent, C, r, cls)             a dot lying on the ground plane; cls is "dot", "dot m" or "dot off"
+     *   place(el, point)                       moves a dot or a circle to [sx, sy]
+     *   reflect(svg, parent, P, front, ring, z0, depth)   a fading mirror under a solid
+     *   fade(svg, y0, y1, a0)                  a vertical fade, as a mask; returns the value for a mask attribute
+     * Life
+     *   register(stage, tick)                  joins the one frame loop; tick(dt in seconds, now in ms) returns true to ask for another frame; gives {wake, unregister}
+     *   pointer(stage, handlers)               {move(point), down(point), leave()}, points in viewBox units; returns its disposer
+     *   disposer()                             {add, on, dispose}: collects tear-down, so destroy is bag.dispose
+     * The bench's business, not a figure's
+     *   css(lightDark)
+     *   inject(root)
+     *   tour(stage, stops, onStop)             an unseen pointer that walks the stops, [x, y] in viewBox units or null to leave, and gives way to a real one; onStop(i) on each arrival; returns {stop}
+     *   LAP                                    the default stops: a diamond around the centre, then a leave
+     *
+     * Classes, on path, polygon, ellipse and line. They are the whole palette; a
+     * figure sets no colour, width or fill of its own.
+     *     (none)   filled with the ground colour, medium stroke
+     *     sil      the silhouette's stroke        hi    the bright stroke: the only highlight
+     *     lo       the dim stroke                 nf    no fill        fo   fill only, no stroke
+     *     dash     a dashed guide
+     *     dot      a bright dot                   dot m   a medium dot     dot off   a dim dot
+     */
+    var HL = (() => {
+      var __defProp = Object.defineProperty;
+      var __getOwnPropDesc = Object.getOwnPropertyDescriptor;
+      var __getOwnPropNames = Object.getOwnPropertyNames;
+      var __hasOwnProp = Object.prototype.hasOwnProperty;
+      var __export = (target, all) => {
+        for (var name in all)
+          __defProp(target, name, { get: all[name], enumerable: true });
+      };
+      var __copyProps = (to, from, except, desc) => {
+        if (from && typeof from === "object" || typeof from === "function") {
+          for (let key of __getOwnPropNames(from))
+            if (!__hasOwnProp.call(to, key) && key !== except)
+              __defProp(to, key, { get: () => from[key], enumerable: !(desc = __getOwnPropDesc(from, key)) || desc.enumerable });
         }
-      }
-      return Y(u);
-    };
-  }
-  var EASE_LIFT = bezier(0.32, 0.72, 0, 1);
-  var tween = (v, dur = 700) => ({ from: v, to: v, t0: -1e9, dur });
-  var tval = (tw, now) => {
-    const p = clamp((now - tw.t0) / tw.dur, 0, 1);
-    return tw.from + (tw.to - tw.from) * (reduced ? 1 : EASE_LIFT(p));
-  };
-  var tset = (tw, to, now, delay) => {
-    if (tw.to === to) return;
-    tw.from = tval(tw, now);
-    tw.to = to;
-    tw.t0 = now + delay;
-  };
-  var tdone = (tw, now) => reduced || now >= tw.t0 + tw.dur;
+        return to;
+      };
+      var __toCommonJS = (mod) => __copyProps(__defProp({}, "__esModule", { value: true }), mod);
 
-  // packages/hairline/src/core/stage.ts
-  var NS = "http://www.w3.org/2000/svg";
-  function mk(tag, attrs, parent) {
-    const e = document.createElementNS(NS, tag);
-    if (attrs) for (const k in attrs) e.setAttribute(k, String(attrs[k]));
-    if (parent) parent.appendChild(e);
-    return e;
-  }
-  function solid(parent) {
-    const g = mk("g", {}, parent);
-    return { g, sil: mk("path", { class: "sil" }, g), cr: mk("path", { class: "nf lo" }, g) };
-  }
-  var put = (el, s) => {
-    el.sil.setAttribute("d", s.sil);
-    el.cr.setAttribute("d", s.crease);
-  };
-  var flatDot = (parent, C, r, cls) => mk("ellipse", { rx: r2(r * C.S), ry: r2(r * C.S * C.k), class: cls }, parent);
-  var place = (el, q) => {
-    el.setAttribute("cx", String(r2(q[0])));
-    el.setAttribute("cy", String(r2(q[1])));
-  };
-  var fid = 0;
-  function fade(svg, y0, y1, a0 = 0.7) {
-    const id = "hl-fd" + ++fid, defs = mk("defs", {}, svg);
-    const lg = mk("linearGradient", { id: id + "g", gradientUnits: "userSpaceOnUse", x1: 0, y1: r2(y0), x2: 0, y2: r2(y1) }, defs);
-    mk("stop", { offset: 0, "stop-color": "#fff", "stop-opacity": a0 }, lg);
-    mk("stop", { offset: 1, "stop-color": "#fff", "stop-opacity": 0 }, lg);
-    const m = mk("mask", { id, maskUnits: "userSpaceOnUse", x: 0, y: 0, width: 400, height: 320 }, defs);
-    mk("rect", { x: 0, y: 0, width: 400, height: 320, fill: `url(#${id}g)` }, m);
-    return `url(#${id})`;
-  }
-  function reflect(svg, parent, P, front, ring, z0, depth) {
-    const r = ghost(P, front, ring, z0, depth);
-    const gh = mk("g", { class: "ghost", mask: fade(svg, r.y0, r.y1) }, parent);
-    mk("path", { d: r.d }, gh);
-  }
-  var boards = [];
-  var byStage = /* @__PURE__ */ new Map();
-  var raf = 0;
-  var last = 0;
-  var io = null;
-  var rm = null;
-  function frame() {
-    const now = performance.now();
-    const dt = Math.min(0.05, Math.max(0, (now - last) / 1e3));
-    last = now;
-    let any = false;
-    for (const b of boards.slice()) if (b.vis && b.awake) {
-      try {
-        b.awake = !!b.tick(dt, now);
-      } catch (err) {
-        b.awake = false;
-        setTimeout(() => {
-          throw err;
-        });
-      }
-      any = any || b.awake;
-    }
-    raf = any ? requestAnimationFrame(frame) : 0;
-  }
-  function wake(b) {
-    b.awake = true;
-    if (!raf) {
-      last = performance.now();
-      raf = requestAnimationFrame(frame);
-    }
-  }
-  var onMotion = () => {
-    setReducedMotion(!!rm?.matches);
-    boards.forEach(wake);
-  };
-  function start() {
-    if (io) return;
-    io = new IntersectionObserver((es) => {
-      for (const e of es) {
-        const set = byStage.get(e.target);
-        if (!set) continue;
-        for (const b of set) {
-          b.vis = e.isIntersecting;
-          if (b.vis) wake(b);
-        }
-      }
-    }, { rootMargin: "80px" });
-    rm = matchMedia("(prefers-reduced-motion: reduce)");
-    setReducedMotion(rm.matches);
-    rm.addEventListener("change", onMotion);
-  }
-  function stop() {
-    if (raf) cancelAnimationFrame(raf);
-    raf = 0;
-    io?.disconnect();
-    io = null;
-    rm?.removeEventListener("change", onMotion);
-    rm = null;
-  }
-  function register(stage, tick) {
-    start();
-    const b = { stage, tick, vis: false, awake: true };
-    boards.push(b);
-    const peers = byStage.get(stage);
-    if (peers) {
-      for (const p of peers) b.vis = p.vis;
-      peers.add(b);
-      if (b.vis) wake(b);
-    } else {
-      byStage.set(stage, /* @__PURE__ */ new Set([b]));
-      io.observe(stage);
-    }
-    tick(0, performance.now());
-    let gone = false;
-    return {
-      wake: () => {
-        if (!gone) wake(b);
-      },
-      unregister: () => {
-        if (gone) return;
-        gone = true;
-        boards = boards.filter((x) => x !== b);
-        const set = byStage.get(stage);
-        if (set) {
-          set.delete(b);
-          if (!set.size) {
-            byStage.delete(stage);
-            io?.unobserve(stage);
-          }
-        }
-        if (!boards.length) stop();
-      }
-    };
-  }
-  var handlers = /* @__PURE__ */ new WeakMap();
-  var touring = /* @__PURE__ */ new WeakMap();
-  function pointer(stage, on) {
-    handlers.set(stage, on);
-    let tm = 0;
-    const pt = (e) => {
-      const r = stage.getBoundingClientRect();
-      return [(e.clientX - r.left) / r.width * 400, (e.clientY - r.top) / r.height * 320];
-    };
-    const move = (e) => {
-      clearTimeout(tm);
-      touring.get(stage)?.hold();
-      on.move(pt(e), e);
-    };
-    const down = (e) => {
-      clearTimeout(tm);
-      touring.get(stage)?.hold();
-      if (e.pointerType !== "mouse") stage.releasePointerCapture?.(e.pointerId);
-      if (on.down) on.down(pt(e), e);
-      else on.move(pt(e), e);
-    };
-    const leave = (e) => {
-      clearTimeout(tm);
-      tm = window.setTimeout(() => {
-        on.leave(e);
-        touring.get(stage)?.release();
-      }, e.pointerType === "mouse" ? 0 : 1400);
-    };
-    stage.addEventListener("pointermove", move);
-    stage.addEventListener("pointerdown", down);
-    stage.addEventListener("pointerleave", leave);
-    return () => {
-      clearTimeout(tm);
-      if (handlers.get(stage) === on) handlers.delete(stage);
-      stage.removeEventListener("pointermove", move);
-      stage.removeEventListener("pointerdown", down);
-      stage.removeEventListener("pointerleave", leave);
-    };
-  }
-  var LAP = [[128, 150], [200, 118], [272, 150], [200, 206], null];
-  var TRAVEL = 900;
-  var DWELL = 1200;
-  var REST = 1800;
-  var RESUME = 1200;
-  var STAGGER = 450;
-  var GHOST = { pointerType: "ghost" };
-  var started = 0;
-  function entry([x, y]) {
-    const dx = x - 200, dy = y - 160;
-    if (!dx && !dy) return [200, 320];
-    const k = Math.min(dx ? (dx > 0 ? 200 : -200) / dx : Infinity, dy ? (dy > 0 ? 160 : -160) / dy : Infinity);
-    return [200 + dx * k, 160 + dy * k];
-  }
-  function tour(stage, stops, onStop) {
-    let i = 0;
-    let wait = RESUME + STAGGER * (started++ % 4);
-    let t = -1;
-    let at = null;
-    let origin = [200, 320];
-    let hand = false, keys = stage.contains(stage.ownerDocument.activeElement);
-    let gone = false;
-    const leave = () => {
-      at = null;
-      t = -1;
-      handlers.get(stage)?.leave(GHOST);
-    };
-    const tick = (dt) => {
-      if (hand || keys || !stops.length) return false;
-      if (reducedMotion()) {
-        if (at) leave();
-        return false;
-      }
-      if (wait > 0) {
-        wait -= dt * 1e3;
-        return true;
-      }
-      const stop2 = stops[i];
-      if (stop2 === null) {
-        if (at) leave();
-        onStop?.(i);
-        i = (i + 1) % stops.length;
-        wait = REST;
-        return true;
-      }
-      const h = handlers.get(stage);
-      if (!h) return true;
-      if (t < 0) {
-        origin = at ?? entry(stop2);
-        t = 0;
-      }
-      t = Math.min(TRAVEL, t + dt * 1e3);
-      const k = EASE_LIFT(t / TRAVEL);
-      at = [origin[0] + (stop2[0] - origin[0]) * k, origin[1] + (stop2[1] - origin[1]) * k];
-      h.move(at, GHOST);
-      if (t < TRAVEL) return true;
-      onStop?.(i);
-      i = (i + 1) % stops.length;
-      t = -1;
-      wait = DWELL;
-      return true;
-    };
-    const take = () => {
-      at = null;
-      t = -1;
-    };
-    const give = () => {
-      if (hand || keys) return;
-      i = 0;
-      t = -1;
-      wait = RESUME;
-      board.wake();
-    };
-    const me = {
-      hold: () => {
-        hand = true;
-        take();
-      },
-      release: () => {
-        if (!hand) return;
-        hand = false;
-        give();
-      }
-    };
-    const focusIn = () => {
-      keys = true;
-      take();
-    };
-    const focusOut = (e) => {
-      if (keys && !stage.contains(e.relatedTarget)) {
-        keys = false;
-        give();
-      }
-    };
-    stage.addEventListener("focusin", focusIn);
-    stage.addEventListener("focusout", focusOut);
-    touring.set(stage, me);
-    const board = register(stage, tick);
-    return {
-      stop: () => {
-        if (gone) return;
-        gone = true;
-        board.unregister();
-        stage.removeEventListener("focusin", focusIn);
-        stage.removeEventListener("focusout", focusOut);
-        if (touring.get(stage) === me) touring.delete(stage);
-        if (at) leave();
-      }
-    };
-  }
-  function disposer() {
-    let fns = [];
-    return {
-      add: (fn) => {
-        fns.push(fn);
-      },
-      on: (target, type, fn, opts) => {
-        const h = fn;
-        target.addEventListener(type, h, opts);
-        fns.push(() => target.removeEventListener(type, h, opts));
-      },
-      dispose: () => {
-        const run2 = fns;
-        fns = [];
-        for (let i = run2.length - 1; i >= 0; i--) run2[i]();
-      }
-    };
-  }
-
-  // packages/hairline/src/core/styles.ts
-  var LIGHT = { plate: "#ffffff", hi: "#232327", edge: "#a4a4ac", mid: "#c3c3c9", lo: "#e0e0e4" };
-  var DARK = { plate: "#08090a", hi: "#d0d6e0", edge: "#5b5d64", mid: "#3e3e44", lo: "#29292d" };
-  var KEYS = ["plate", "hi", "edge", "mid", "lo"];
-  var vars = (p) => KEYS.map((k) => `--hl-${k}:var(--hairline-${k},${p[k]});`).join("");
-  var EASE = "cubic-bezier(0.5,0,0.1,1)";
-  var SVG = ":where([data-hairline]>svg)";
-  function css(lightDark) {
-    const both = Object.fromEntries(KEYS.map((k) => [k, `light-dark(${LIGHT[k]},${DARK[k]})`]));
-    return [
-      // the box, and the palette: light unless something below says otherwise
-      `:where([data-hairline]){display:block;position:relative;aspect-ratio:5/4;touch-action:pan-y;user-select:none;-webkit-user-select:none;--hl-sw:var(--hairline-stroke,0.9);${vars(LIGHT)}}`,
-      // the page's color-scheme
-      lightDark ? `:where([data-hairline]){${vars(both)}}` : "",
-      // an ancestor that says dark
-      `:where(.dark,[data-theme="dark"]) :where([data-hairline]){${vars(DARK)}}`,
-      // the figure's own theme option
-      `:where([data-hairline][data-hairline-theme="light"]){${vars(LIGHT)}}`,
-      `:where([data-hairline][data-hairline-theme="dark"]){${vars(DARK)}}`,
-      `:where([data-hairline]:focus-visible){outline:1.5px solid var(--hl-hi);outline-offset:2px}`,
-      `${SVG}{position:absolute;inset:0;width:100%;height:100%;display:block}`,
-      // Riffle's live region: read, not seen
-      `:where([data-hairline]>[data-hairline-live]){position:absolute;width:1px;height:1px;margin:-1px;padding:0;border:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap}`,
-      // the drawing: plates are filled with the plate colour and painted back to front
-      `${SVG} :where(path,polygon,ellipse,line){fill:var(--hl-plate);stroke:var(--hl-mid);stroke-width:var(--hl-sw);vector-effect:non-scaling-stroke;stroke-linejoin:round;stroke-linecap:round;transition:stroke 260ms ${EASE}}`,
-      `${SVG} :where(.nf){fill:none}`,
-      `${SVG} :where(.fo){stroke:none}`,
-      `${SVG} :where(.sil){stroke:var(--hl-edge)}`,
-      `${SVG} :where(.hi){stroke:var(--hl-hi)}`,
-      `${SVG} :where(.lo){stroke:var(--hl-lo)}`,
-      `${SVG} :where(.dash){stroke-dasharray:1 3}`,
-      `${SVG} :where(.dot){stroke:none;fill:var(--hl-hi);transition:fill 260ms ${EASE}}`,
-      `${SVG} :where(.dot.m){fill:var(--hl-edge)}`,
-      `${SVG} :where(.dot.off){fill:var(--hl-lo)}`,
-      `${SVG} :where(.ghost path){fill:none;stroke:var(--hl-mid)}`
-    ].join("");
-  }
-  var done = /* @__PURE__ */ new WeakSet();
-  function inject(root) {
-    if (done.has(root)) return;
-    done.add(root);
-    const doc = root.nodeType === 9 ? root : root.ownerDocument;
-    const win = doc.defaultView;
-    const text = css(!!win?.CSS?.supports?.("color", "light-dark(#000,#fff)"));
-    if (win && "adoptedStyleSheets" in root) {
-      try {
-        const sheet = new win.CSSStyleSheet();
-        sheet.replaceSync(text);
-        root.adoptedStyleSheets = [...root.adoptedStyleSheets, sheet];
-        return;
-      } catch {
-      }
-    }
-    const style = doc.createElement("style");
-    style.setAttribute("data-hairline-style", "");
-    style.textContent = text;
-    (root.nodeType === 9 ? doc.head ?? doc.documentElement : root).appendChild(style);
-  }
-  return __toCommonJS(kernel_exports);
-})();
-/* /hairline kernel */
-</script>
-<script id="hl-bench">
-(() => {
-  const $ = (id) => document.getElementById(id);
-  const root = document.documentElement, params = new URLSearchParams(location.search);
-  const DIM_LABELS = { 1: "1D (X)", 2: "2D (X,Y)", 3: "3D (X,Y,Z)" };
-
-  const dark = () => (root.dataset.theme ? root.dataset.theme === "dark" : matchMedia("(prefers-color-scheme: dark)").matches);
-  const syncTheme = () => { $("theme").textContent = dark() ? "dark" : "light"; };
-  $("theme").addEventListener("click", () => { root.dataset.theme = dark() ? "light" : "dark"; syncTheme(); });
-  if (["light", "dark"].includes(params.get("theme"))) root.dataset.theme = params.get("theme");
-  syncTheme();
-
-  const w = Number(params.get("w"));
-  if (w > 0) document.querySelector("main").style.maxWidth = w + "px";
-
-  const slider = $("intensity"), outEl = $("value");
-  const qInt = (params.get("intensity") || "").trim();
-  if (qInt && Number.isFinite(Number(qInt))) {
-    const num = Number(qInt);
-    const mapped = num <= 1 ? Math.round(5 + Math.min(1, Math.max(0, num)) * 8) : Math.round(num);
-    slider.value = String(Math.min(13, Math.max(5, mapped)));
-  }
-  outEl.textContent = slider.value;
-
-  window.hairline = (figure) => {
-    const stage = $("stage");
-    HL.inject(document);
-    stage.setAttribute("data-hairline", figure.name);
-    stage.setAttribute("role", "img");
-    stage.setAttribute("aria-label", figure.means);
-    const svg = HL.mk("svg", { viewBox: "0 0 400 320", "aria-hidden": "true" }, stage);
-
-    let readVal = "3D · rest";
-    const read = {
-      get textContent() { return readVal; },
-      set textContent(v) { readVal = v == null ? "" : String(v); $("read").textContent = readVal; },
-    };
-
-    document.title = "Hairline · " + figure.name;
-    $("name").textContent = figure.name;
-    $("means").textContent = figure.means;
-
-    const handle = figure.mount({ stage, svg, read }, Number(slider.value));
-    const formulaInput = $("formula"), errEl = $("expr-error");
-    const dimDec = $("dim-dec"), dimInc = $("dim-inc"), dimVal = $("dim-val"), prefixEl = $("formula-prefix");
-    const state = handle.getState ? handle.getState() : { dim: 3, expr: "", presets: {} };
-    let curDim = state.dim;
-
-    const presetBtns = [];
-    const presetsBox = $("presets");
-
-    function syncDimUi(d) {
-      curDim = d;
-      dimVal.textContent = DIM_LABELS[d] || (d + "D");
-      prefixEl.textContent = d + "D";
-      dimDec.disabled = d <= 1;
-      dimInc.disabled = d >= 3;
-    }
-
-    function syncPresetHighlight(exprText) {
-      const norm = String(exprText || "").trim().replace(/\s+/g, " ");
-      for (const { btn, p } of presetBtns) {
-        btn.classList.toggle("active", p.dim === curDim && p.expr.replace(/\s+/g, " ") === norm);
-      }
-    }
-
-    function clearErr() { errEl.hidden = true; errEl.textContent = ""; }
-    function showErr(msg) { errEl.hidden = false; errEl.textContent = msg; }
-
-    function applyFormula(exprText) {
-      try {
-        handle.setParam("formula", exprText);
-        clearErr();
-        syncPresetHighlight(exprText);
-      } catch (err) {
-        showErr(err.message);
-        syncPresetHighlight("");
-      }
-    }
-
-    function stepDimension(delta) {
-      const target = Math.min(3, Math.max(1, curDim + delta));
-      if (target === curDim) return;
-      try {
-        const res = handle.setParam("dim", target);
-        syncDimUi(target);
-        if (res?.sync?.formula !== undefined) formulaInput.value = res.sync.formula;
-        clearErr();
-        syncPresetHighlight(formulaInput.value);
-      } catch (err) {
-        syncDimUi(target);
-        showErr(err.message);
-        syncPresetHighlight("");
-      }
-    }
-
-    dimDec.addEventListener("click", () => stepDimension(-1));
-    dimInc.addEventListener("click", () => stepDimension(1));
-
-    for (const [key, p] of Object.entries(state.presets || {})) {
-      const btn = document.createElement("button");
-      btn.type = "button";
-      btn.className = "chip";
-      btn.textContent = key;
-      btn.addEventListener("click", () => {
-        const res = handle.setParam("preset", key);
-        syncDimUi(res?.sync?.dim ?? p.dim);
-        formulaInput.value = p.expr;
-        clearErr();
-        syncPresetHighlight(p.expr);
+      // packages/hairline/src/core/kernel.ts
+      var kernel_exports = {};
+      __export(kernel_exports, {
+        Cam: () => Cam,
+        EASE_LIFT: () => EASE_LIFT,
+        LAP: () => LAP,
+        bezier: () => bezier,
+        circ: () => circ,
+        clamp: () => clamp,
+        css: () => css,
+        disposer: () => disposer,
+        extremes: () => extremes,
+        facing: () => facing,
+        fade: () => fade,
+        fillet: () => fillet,
+        fit: () => fit,
+        flatDot: () => flatDot,
+        ghost: () => ghost,
+        hull: () => hull,
+        inject: () => inject,
+        lerp: () => lerp,
+        mk: () => mk,
+        open: () => open,
+        place: () => place,
+        pointer: () => pointer,
+        poly: () => poly,
+        prism: () => prism,
+        proj: () => proj,
+        put: () => put,
+        r2: () => r2,
+        rad: () => rad,
+        reducedMotion: () => reducedMotion,
+        reflect: () => reflect,
+        register: () => register,
+        ringAt: () => ringAt,
+        rings: () => rings,
+        rrect: () => rrect,
+        run: () => run,
+        seg: () => seg,
+        setReducedMotion: () => setReducedMotion,
+        solid: () => solid,
+        spring: () => spring,
+        stepS: () => stepS,
+        tdone: () => tdone,
+        tour: () => tour,
+        tset: () => tset,
+        tval: () => tval,
+        tween: () => tween,
+        unproj: () => unproj
       });
-      presetsBox.appendChild(btn);
-      presetBtns.push({ btn, p });
-    }
 
-    syncDimUi(curDim);
-    formulaInput.value = state.expr;
-    syncPresetHighlight(state.expr);
-
-    const qDim = Number(params.get("dim"));
-    if ([1, 2, 3].includes(qDim) && qDim !== curDim) stepDimension(qDim - curDim);
-    const qExpr = (params.get("f") || "").trim();
-    if (qExpr) { formulaInput.value = qExpr; applyFormula(qExpr); }
-
-    slider.addEventListener("input", () => {
-      const n = Math.min(13, Math.max(5, Math.round(Number(slider.value))));
-      slider.value = String(n);
-      outEl.textContent = String(n);
-      handle.set(n);
-    });
-
-    const playBtn = $("play");
-    playBtn.addEventListener("click", () => {
-      const next = playBtn.getAttribute("aria-pressed") !== "true";
-      playBtn.setAttribute("aria-pressed", String(next));
-      handle.setPlaying(next);
-    });
-    if (params.get("play") === "1") playBtn.click();
-
-    $("reset-view").addEventListener("click", () => {
-      handle.resetView?.();
-    });
-
-    $("formula-form").addEventListener("submit", (e) => {
-      e.preventDefault();
-      applyFormula(formulaInput.value);
-    });
-
-    let timer = 0;
-    formulaInput.addEventListener("input", () => {
-      clearTimeout(timer);
-      timer = setTimeout(() => applyFormula(formulaInput.value), 200);
-    });
-  };
-})();
-</script>
-<script type="module" id="hl-figure">
-/**
- * Pin Matrix Plot (1D / 2D / 3D Monochrome Voxel Space):
- * Dynamically unfolds axes, a rounded isometric plinth bed, and quadrant
- * reference planes across 1D (X), 2D (X,Y), and 3D (X,Y,Z) using a strict
- * orthonormal turntable camera (Z always strictly vertical), with AST dimension
- * validation, platform pin-lift (1D/2D), radial/normal outward expansion (3D),
- * 3D drag-orbit, and harmonic wave play mode.
- */
-const {
-  circ, clamp, disposer, lerp, poly, pointer, prism, register,
-  ringAt, rings, rrect, spring, stepS,
-} = HL;
-
-const CONSTS = { pi: Math.PI, e: Math.E, tau: Math.PI * 2 };
-const FUNCS = {
-  sin: Math.sin, cos: Math.cos, tan: Math.tan,
-  asin: Math.asin, acos: Math.acos, atan: Math.atan, atan2: Math.atan2,
-  sinh: Math.sinh, cosh: Math.cosh, tanh: Math.tanh,
-  exp: Math.exp, log: Math.log, ln: Math.log, sqrt: Math.sqrt, cbrt: Math.cbrt,
-  abs: Math.abs, sign: Math.sign, floor: Math.floor, ceil: Math.ceil, round: Math.round,
-  min: Math.min, max: Math.max, hypot: Math.hypot, pow: Math.pow,
-  clamp: (v, a, b) => Math.max(a, Math.min(b, v)),
-  sinc: (u) => (Math.abs(u) < 1e-6 ? 1 : Math.sin(u) / u),
-};
-
-const DIM_DEFAULTS = {
-  1: "sin(x*4)",
-  2: "x^2 + y^2 = 0.6",
-  3: "x^2 + y^2 + z^2 = 0.62",
-};
-
-const PRESET_MAP = {
-  "1d-wave": { dim: 1, expr: "sin(x*4)" },
-  "2d-circle": { dim: 2, expr: "x^2 + y^2 = 0.6" },
-  "2d-sine": { dim: 2, expr: "y = 0.72 * sin(x*3.4)" },
-  "3d-sphere": { dim: 3, expr: "x^2 + y^2 + z^2 = 0.62" },
-  "3d-torus": { dim: 3, expr: "(sqrt(x^2 + y^2) - 0.56)^2 + z^2 = 0.085" },
-  "3d-ripple": { dim: 3, expr: "z = 0.78 * cos(r*5) * exp(-r*0.95)" },
-  "3d-saddle": { dim: 3, expr: "z = 0.75 * (x^2 - y^2)" },
-};
-
-/** Safe recursive-descent math expression parser (zero eval / new Function). */
-function parseSingleExpr(raw) {
-  const src = String(raw || "").trim().replace(/\*\*/g, "^");
-  if (!src) throw new Error("函式不可為空白");
-
-  const tokens = [];
-  let i = 0;
-  while (i < src.length) {
-    const c = src[i];
-    if (/\s/.test(c)) { i++; continue; }
-    if (/[0-9.]/.test(c)) {
-      let j = i;
-      while (j < src.length && /[0-9.]/.test(src[j])) j++;
-      if (j < src.length && /[eE]/.test(src[j])) {
-        j++;
-        if (src[j] === "+" || src[j] === "-") j++;
-        while (j < src.length && /[0-9]/.test(src[j])) j++;
+      // packages/hairline/src/core/iso.ts
+      var clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+      var lerp = (a, b, t) => a + (b - a) * t;
+      var rad = (d) => d * Math.PI / 180;
+      var r2 = (n) => Math.round(n * 100) / 100;
+      var poly = (pts) => "M" + pts.map((p) => r2(p[0]) + " " + r2(p[1])).join("L") + "Z";
+      var seg = (a, b) => `M${r2(a[0])} ${r2(a[1])}L${r2(b[0])} ${r2(b[1])}`;
+      var open = (pts) => pts.length < 2 ? "" : "M" + pts.map((p) => r2(p[0]) + " " + r2(p[1])).join("L");
+      var Cam = (azDeg, k, S) => ({ az: rad(azDeg), k, S, ox: 0, oy: 0 });
+      function proj(C) {
+        const c = Math.cos(C.az), s = Math.sin(C.az), zf = Math.sqrt(1 - C.k * C.k);
+        return (x, y, z) => {
+          const X = x * c - y * s, Y = x * s + y * c;
+          return [C.ox + C.S * X, C.oy + C.S * (Y * C.k - z * zf)];
+        };
       }
-      const num = Number(src.slice(i, j));
-      if (!Number.isFinite(num)) throw new Error(`無效數值 "${src.slice(i, j)}"`);
-      tokens.push({ t: "num", v: num });
-      i = j;
-      continue;
-    }
-    if (/[a-zA-Z_]/.test(c)) {
-      let j = i;
-      while (j < src.length && /[a-zA-Z0-9_]/.test(src[j])) j++;
-      tokens.push({ t: "id", v: src.slice(i, j).toLowerCase() });
-      i = j;
-      continue;
-    }
-    if ("+-*/^(),".includes(c)) {
-      tokens.push({ t: "op", v: c });
-      i++;
-      continue;
-    }
-    throw new Error(`不支援的字元 "${c}"`);
-  }
-
-  const toks = [];
-  for (let k = 0; k < tokens.length; k++) {
-    const cur = tokens[k];
-    if (toks.length) {
-      const prev = toks[toks.length - 1];
-      const prevEnds = prev.t === "num" || prev.t === "id" || (prev.t === "op" && prev.v === ")");
-      const curStarts = cur.t === "num" || cur.t === "id" || (cur.t === "op" && cur.v === "(");
-      const isFnCall = prev.t === "id" && FUNCS[prev.v] && cur.t === "op" && cur.v === "(";
-      if (prevEnds && curStarts && !isFnCall) toks.push({ t: "op", v: "*" });
-    }
-    toks.push(cur);
-  }
-
-  let pos = 0;
-  const vars = new Set();
-  const peek = () => toks[pos];
-  const take = () => toks[pos++];
-
-  function parseAdd() {
-    let left = parseMul();
-    while (peek()?.t === "op" && (peek().v === "+" || peek().v === "-")) {
-      const op = take().v, right = parseMul();
-      const l = left, r = right;
-      left = op === "+" ? (v) => l(v) + r(v) : (v) => l(v) - r(v);
-    }
-    return left;
-  }
-
-  function parseMul() {
-    let left = parseUnary();
-    while (peek()?.t === "op" && (peek().v === "*" || peek().v === "/")) {
-      const op = take().v, right = parseUnary();
-      const l = left, r = right;
-      left = op === "*" ? (v) => l(v) * r(v) : (v) => l(v) / r(v);
-    }
-    return left;
-  }
-
-  function parseUnary() {
-    if (peek()?.t === "op" && (peek().v === "+" || peek().v === "-")) {
-      const op = take().v, sub = parseUnary();
-      return op === "-" ? (v) => -sub(v) : sub;
-    }
-    return parsePow();
-  }
-
-  function parsePow() {
-    const base = parsePrimary();
-    if (peek()?.t === "op" && peek().v === "^") {
-      take();
-      const exp = parseUnary();
-      return (v) => Math.pow(base(v), exp(v));
-    }
-    return base;
-  }
-
-  function parsePrimary() {
-    const tok = peek();
-    if (!tok) throw new Error("表達式未完成");
-    if (tok.t === "num") { take(); const n = tok.v; return () => n; }
-    if (tok.t === "op" && tok.v === "(") {
-      take();
-      const inner = parseAdd();
-      if (peek()?.t !== "op" || peek().v !== ")") throw new Error("缺少右括號 ')'");
-      take();
-      return inner;
-    }
-    if (tok.t === "id") {
-      take();
-      const name = tok.v;
-      if (Object.prototype.hasOwnProperty.call(CONSTS, name)) {
-        const c = CONSTS[name];
-        return () => c;
+      function unproj(C, sx, sy, z) {
+        const c = Math.cos(C.az), s = Math.sin(C.az), zf = Math.sqrt(1 - C.k * C.k);
+        const X = (sx - C.ox) / C.S, Y = ((sy - C.oy) / C.S + z * zf) / C.k;
+        return [X * c + Y * s, -X * s + Y * c];
       }
-      if (name === "x") { vars.add("x"); return (v) => v.x; }
-      if (name === "y") { vars.add("y"); return (v) => v.y; }
-      if (name === "z") { vars.add("z"); return (v) => v.z; }
-      if (name === "r") { vars.add("r"); return (v) => v.r; }
-      if (name === "rho") { vars.add("rho"); return (v) => v.rho; }
-      if (name === "a" || name === "theta") { vars.add("a"); return (v) => v.a; }
-      if (name === "t") { vars.add("t"); return (v) => v.t; }
-      const fn = FUNCS[name];
-      if (fn) {
-        if (peek()?.t !== "op" || peek().v !== "(") throw new Error(`函式 ${name} 後需接 '('`);
-        take();
-        const args = [];
-        if (!(peek()?.t === "op" && peek().v === ")")) {
-          args.push(parseAdd());
-          while (peek()?.t === "op" && peek().v === ",") { take(); args.push(parseAdd()); }
+      function fit(C, pts, cx, cy) {
+        C.ox = 0;
+        C.oy = 0;
+        const P = proj(C);
+        let a = 1e9, b = -1e9, c = 1e9, d = -1e9;
+        for (const p of pts) {
+          const q = P(p[0], p[1], p[2]);
+          a = Math.min(a, q[0]);
+          b = Math.max(b, q[0]);
+          c = Math.min(c, q[1]);
+          d = Math.max(d, q[1]);
         }
-        if (peek()?.t !== "op" || peek().v !== ")") throw new Error(`函式 ${name}() 缺少 ')'`);
-        take();
-        return (v) => fn(...args.map((argFn) => argFn(v)));
+        C.ox = cx - (a + b) / 2;
+        C.oy = cy - (c + d) / 2;
       }
-      throw new Error(`未知符號 "${name}"`);
-    }
-    throw new Error(`未預期的符號 "${tok.v}"`);
-  }
-
-  const fn = parseAdd();
-  if (pos < toks.length) throw new Error(`未預期的符號 "${toks[pos].v}"`);
-  return { fn, vars };
-}
-
-/** Compile formula and strictly validate compatibility with active dimension (1D / 2D / 3D). */
-function compileForDimension(raw, dim) {
-  const cleaned = String(raw || "").trim();
-  if (!cleaned) throw new Error("請輸入數學函式或方程式");
-  const parts = cleaned.split("=");
-  if (parts.length > 2) throw new Error("僅支援單一等號 '='");
-
-  if (parts.length === 2) {
-    const lhsRaw = parts[0].trim();
-    const rhsRaw = parts[1].trim();
-    const lhsId = lhsRaw.toLowerCase();
-
-    if (lhsId === "y" || lhsId === "z") {
-      const rhs = parseSingleExpr(rhsRaw);
-      if (lhsId === "y") {
-        if (dim < 2) throw new Error("目前為 1D，y = f(x) 需要至少 2D（請按 + 升維）");
-        if (rhs.vars.has("z") || rhs.vars.has("rho")) {
-          throw new Error(dim === 2 ? "目前為 2D，不可使用變數 z（請按 + 升至 3D）" : "顯式 y = ... 右側不可含 z；請改寫為等式");
+      function rrect(u0, v0, u1, v1, r, n = 4) {
+        r = Math.max(0, Math.min(r, (u1 - u0) / 2, (v1 - v0) / 2));
+        const out = [];
+        for (const [cu, cv, a0] of [[u1 - r, v1 - r, 0], [u0 + r, v1 - r, 90], [u0 + r, v0 + r, 180], [u1 - r, v0 + r, 270]])
+          for (let k = 0; k <= n; k++) {
+            const a = rad(a0 + 90 * k / n), ca = Math.cos(a), sa = Math.sin(a);
+            out.push({ u: cu + r * ca, v: cv + r * sa, nu: ca, nv: sa });
+          }
+        return out;
+      }
+      function circ(R, n = 96) {
+        const out = [];
+        for (let k = 0; k < n; k++) {
+          const a = k / n * Math.PI * 2, ca = Math.cos(a), sa = Math.sin(a);
+          out.push({ u: R * ca, v: R * sa, nu: ca, nv: sa });
         }
-        if (dim === 2 && (rhs.vars.has("y") || rhs.vars.has("r") || rhs.vars.has("a"))) {
-          throw new Error("2D 顯式 y = f(x) 右側不可含 y / r / a；請改寫為隱式等式如 x^2+y^2=0.6");
+        return out;
+      }
+      function hull(input) {
+        const pts = input.slice().sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+        const x = (o, a, b) => (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]);
+        const lo = [], up = [];
+        for (const p of pts) {
+          while (lo.length > 1 && x(lo[lo.length - 2], lo[lo.length - 1], p) <= 0) lo.pop();
+          lo.push(p);
         }
-        if (!rhs.vars.has("y")) {
-          return { mode: dim === 2 ? "explicit2D" : "implicit", fn: (v) => v.y - rhs.fn(v), evalY: rhs.fn, usesT: rhs.vars.has("t") };
+        for (let i = pts.length - 1; i >= 0; i--) {
+          const p = pts[i];
+          while (up.length > 1 && x(up[up.length - 2], up[up.length - 1], p) <= 0) up.pop();
+          up.push(p);
         }
+        lo.pop();
+        up.pop();
+        return lo.concat(up);
       }
-      if (lhsId === "z") {
-        if (dim < 3) throw new Error(`目前為 ${dim}D，z = f(x, y) 需要 3D（請按 + 升至 3D）`);
-        if (rhs.vars.has("z") || rhs.vars.has("rho")) {
-          throw new Error("顯式 z = f(x, y) 右側不可含 z；請改寫為隱式等式如 x^2+y^2+z^2=0.62");
+      var ringAt = (P, ring, z) => ring.map((q) => P(q.u, q.v, z));
+      var facing = (C) => {
+        const s = Math.sin(C.az), c = Math.cos(C.az);
+        return (q) => q.nu * s + q.nv * c >= -1e-6;
+      };
+      function run(ring, keep) {
+        const n = ring.length;
+        let s = -1;
+        for (let i = 0; i < n; i++) if (keep(ring[i]) && !keep(ring[(i + n - 1) % n])) {
+          s = i;
+          break;
         }
-        return { mode: "explicit3D", fn: (v) => v.z - rhs.fn(v), evalZ: rhs.fn, usesT: rhs.vars.has("t") };
+        if (s < 0) return keep(ring[0]) ? ring.slice() : [];
+        const out = [];
+        for (let k = 0; k < n && keep(ring[(s + k) % n]); k++) out.push(ring[(s + k) % n]);
+        return out;
       }
-    }
-
-    const lhs = parseSingleExpr(lhsRaw);
-    const rhs = parseSingleExpr(rhsRaw);
-    const allVars = new Set([...lhs.vars, ...rhs.vars]);
-    if (dim === 1) {
-      if (allVars.has("z") || allVars.has("rho")) throw new Error("目前為 1D，不可使用變數 z（請按 + 升至 3D）");
-      if (allVars.has("y") || allVars.has("r") || allVars.has("a")) throw new Error("目前為 1D，不可使用變數 y / r / a（請按 + 升至 2D）");
-    } else if (dim === 2) {
-      if (allVars.has("z") || allVars.has("rho")) throw new Error("目前為 2D，不可使用變數 z（請按 + 升至 3D）");
-    }
-    return { mode: "implicit", fn: (v) => lhs.fn(v) - rhs.fn(v), usesT: allVars.has("t") };
-  }
-
-  // Bare expression (no '='): interpreted explicitly in current dimension.
-  const expr = parseSingleExpr(cleaned);
-  if (dim === 1) {
-    if (expr.vars.has("z") || expr.vars.has("rho")) throw new Error("目前為 1D，不可使用變數 z（請按 + 升至 3D）");
-    if (expr.vars.has("y") || expr.vars.has("r") || expr.vars.has("a")) throw new Error("目前為 1D，不可使用變數 y / r / a（請按 + 升至 2D）");
-    return { mode: "explicit1D", fn: expr.fn, usesT: expr.vars.has("t") };
-  }
-  if (dim === 2) {
-    if (expr.vars.has("z") || expr.vars.has("rho")) throw new Error("目前為 2D，不可使用變數 z（請按 + 升至 3D）");
-    if (expr.vars.has("y") || expr.vars.has("r") || expr.vars.has("a")) {
-      throw new Error("目前為 2D，偵測到變數 y / r / a；請改寫為等式（如 x^2+y^2=0.6）或按 + 升至 3D");
-    }
-    return { mode: "explicit2D", fn: (v) => v.y - expr.fn(v), evalY: expr.fn, usesT: expr.vars.has("t") };
-  }
-  if (expr.vars.has("z") || expr.vars.has("rho")) {
-    throw new Error("3D 含變數 z 時請以等式輸入（例如 x^2 + y^2 + z^2 = 0.62）");
-  }
-  return { mode: "explicit3D", fn: (v) => v.z - expr.fn(v), evalZ: expr.fn, usesT: expr.vars.has("t") };
-}
-
-const R_BED = 54, EXT_P = 68, PB = 7;
-const DEFAULT_AZ = Math.PI / 4, DEFAULT_EL = Math.PI / 6;
-
-function mount({ stage, svg, read }, value) {
-  const bag = disposer();
-  const doc = stage.ownerDocument;
-  const win = doc.defaultView || window;
-
-  // Keep svg sizing intact (5:4 aspect ratio), overlay a crisp HiDPI canvas inside stage.
-  const prevPos = stage.style.position;
-  if (win.getComputedStyle(stage).position === "static") stage.style.position = "relative";
-  svg.replaceChildren();
-  const canvas = doc.createElement("canvas");
-  canvas.setAttribute("aria-hidden", "true");
-  canvas.style.cssText = "position:absolute;inset:0;width:100%;height:100%;display:block;pointer-events:none;";
-  stage.appendChild(canvas);
-  const ctx = canvas.getContext("2d");
-  bag.add(() => {
-    canvas.remove();
-    stage.style.position = prevPos;
-  });
-
-  // Precomputed plinth rings & cap unit circle
-  const [pr, pi] = rings(-EXT_P, -EXT_P, EXT_P, EXT_P, 11, 2.2);
-  const bedRing = rrect(-R_BED - 4, -R_BED - 4, R_BED + 4, R_BED + 4, 5, 4);
-  const capUnit = circ(1, 14);
-
-  // State
-  let dim = 3;
-  let N = clamp(Math.round(value || 9), 5, 13);
-  let exprText = DIM_DEFAULTS[3];
-  let compiled = compileForDimension(exprText, dim);
-  let validFormula = true;
-  let playing = false, phase = 0;
-  let hoverPt = null, dragging = false, dragLast = null;
-
-  // Springs for strict orthonormal turntable camera, plinth elevation, and axis unfolding
-  const yVis = spring(1, { k: 90, c: 17, m: 1, eps: 0.004 });
-  const zVis = spring(1, { k: 90, c: 17, m: 1, eps: 0.004 });
-  const azS = spring(DEFAULT_AZ, { k: 95, c: 18, m: 1, eps: 0.002 });
-  const elS = spring(DEFAULT_EL, { k: 95, c: 18, m: 1, eps: 0.002 });
-  const scaleS = spring(1.18, { k: 85, c: 17, m: 1, eps: 0.003 });
-  const cyS = spring(152, { k: 85, c: 17, m: 1, eps: 0.05 });
-  const platZS = spring(-64, { k: 85, c: 17, m: 1, eps: 0.05 });
-  const waveAmp = spring(0, { k: 60, c: 14, m: 1, eps: 0.005 });
-
-  // Per-pin / per-voxel displacement springs (keyed by grid index; reset on dim/N change)
-  const pinSprings = new Map();
-  function getPinSpring(key, initVal = 0) {
-    let sp = pinSprings.get(key);
-    if (!sp) {
-      sp = spring(initVal, { k: 110, c: 18, m: 1, eps: 0.02 });
-      pinSprings.set(key, sp);
-    }
-    return sp;
-  }
-
-  let themeColors = { ground: "#ffffff", ink: "#232327", muted: "#6f6f78", line: "#e0e0e4" };
-  function readTheme() {
-    const cs = win.getComputedStyle(stage);
-    const rs = win.getComputedStyle(doc.documentElement);
-    const pick = (prop, fallback) => (cs.getPropertyValue(prop) || rs.getPropertyValue(prop) || "").trim() || fallback;
-    themeColors = {
-      ground: pick("--ground", "#ffffff"),
-      ink: pick("--ink", "#232327"),
-      muted: pick("--muted", "#6f6f78"),
-      line: pick("--line", "#e0e0e4"),
-    };
-  }
-  readTheme();
-
-  let dirty = true;
-  let lastW = 0, lastH = 0, lastDpr = 0;
-
-  // Orthonormal turntable camera: Z axis always stays strictly vertical (Δsx = 0)
-  function makeCam() {
-    const cosP = Math.cos(azS.x), sinP = Math.sin(azS.x);
-    const cosT = Math.cos(elS.x), sinT = Math.sin(elS.x);
-    const s = scaleS.x, cx = 200, cy = cyS.x;
-    const P = (wx, wy, wz) => [
-      cx + (-wx * sinP + wy * cosP) * s,
-      cy + (wx * cosP * sinT + wy * sinP * sinT - wz * cosT) * s,
-    ];
-    const depthOf = (wx, wy, wz) => wx * cosP * cosT + wy * sinP * cosT + wz * sinT;
-    const front = (sample) => sample.nu * cosP + sample.nv * sinP > -1e-6;
-    const unprojPlane = (sx, sy, zPlane) => {
-      const dx = (sx - cx) / s;
-      const q = ((sy - cy) / s + zPlane * cosT) / Math.max(sinT, 0.15);
-      return [-dx * sinP + q * cosP, dx * cosP + q * sinP];
-    };
-    return { P, depthOf, front, unprojPlane };
-  }
-
-  const env = { x: 0, y: 0, z: 0, r: 0, rho: 0, a: 0, t: 0 };
-  function evalField(x, y, z, t, amp) {
-    let wx = x, wy = y, wz = z;
-    if (amp > 0.002 && !compiled.usesT) {
-      if (dim === 1) {
-        wx = x + 0.14 * amp * Math.sin(t + x * 2.2);
-      } else if (dim === 2) {
-        wx = x + 0.10 * amp * Math.sin(t + y * 2.3);
-        wy = y + 0.10 * amp * Math.cos(t * 0.9 + x * 2.3);
-      } else {
-        wx = x + 0.09 * amp * Math.sin(t + y * 2.4);
-        wy = y + 0.09 * amp * Math.cos(t * 0.88 + z * 2.4);
-        wz = z + 0.09 * amp * Math.sin(t * 1.08 + x * 2.4);
+      function prism(P, front, ring, inner, z0, z1) {
+        return {
+          sil: poly(hull(ringAt(P, ring, z1).concat(ringAt(P, ring, z0)))),
+          crease: inner ? open(ringAt(P, run(inner, front), z1)) : ""
+        };
       }
-    }
-    env.x = wx;
-    env.y = wy;
-    env.z = wz;
-    env.r = Math.hypot(wx, wy);
-    env.rho = Math.hypot(wx, wy, wz);
-    env.a = Math.atan2(wy, wx);
-    env.t = amp > 0.002 ? t : 0;
-    const raw = compiled.fn(env);
-    return Number.isFinite(raw) ? raw : NaN;
-  }
-
-  function evalNormDist(x, y, z, t, amp) {
-    const val = evalField(x, y, z, t, amp);
-    if (!Number.isFinite(val)) return { val: NaN, dist: Infinity, gx: 0, gy: 0, gz: 1 };
-    const eps = 0.025;
-    let gx = 0, gy = 0, gz = 0;
-    const dx = (evalField(x + eps, y, z, t, amp) - evalField(x - eps, y, z, t, amp)) / (2 * eps);
-    if (Number.isFinite(dx)) gx = dx;
-    if (dim >= 2) {
-      const dy = (evalField(x, y + eps, z, t, amp) - evalField(x, y - eps, z, t, amp)) / (2 * eps);
-      if (Number.isFinite(dy)) gy = dy;
-    }
-    if (dim >= 3) {
-      const dz = (evalField(x, y, z + eps, t, amp) - evalField(x, y, z - eps, t, amp)) / (2 * eps);
-      if (Number.isFinite(dz)) gz = dz;
-    }
-    const gMag = Math.hypot(gx, gy, gz);
-    const grad = Math.max(gMag, 0.35);
-    return { val, dist: Math.abs(val) / grad, gx, gy, gz, gMag };
-  }
-
-  let probed = null;
-
-  function drawLine(a, b, color, width, dash = null) {
-    ctx.beginPath();
-    ctx.moveTo(a[0], a[1]);
-    ctx.lineTo(b[0], b[1]);
-    ctx.strokeStyle = color;
-    ctx.lineWidth = width;
-    ctx.setLineDash(dash || []);
-    ctx.stroke();
-  }
-
-  function drawDot(x, y, r, fillColor, strokeColor = null, strokeW = 1) {
-    ctx.beginPath();
-    ctx.arc(x, y, r, 0, Math.PI * 2);
-    if (fillColor) {
-      ctx.fillStyle = fillColor;
-      ctx.fill();
-    }
-    if (strokeColor) {
-      ctx.strokeStyle = strokeColor;
-      ctx.lineWidth = strokeW;
-      ctx.setLineDash([]);
-      ctx.stroke();
-    }
-  }
-
-  function drawIsoCap(P, wx, wy, wz, r, fillColor, strokeColor, strokeW) {
-    const pts = capUnit.map((q) => P(wx + q.u * r, wy + q.v * r, wz));
-    ctx.beginPath();
-    ctx.moveTo(pts[0][0], pts[0][1]);
-    for (let i = 1; i < pts.length; i++) ctx.lineTo(pts[i][0], pts[i][1]);
-    ctx.closePath();
-    if (fillColor) {
-      ctx.fillStyle = fillColor;
-      ctx.fill();
-    }
-    if (strokeColor) {
-      ctx.strokeStyle = strokeColor;
-      ctx.lineWidth = strokeW;
-      ctx.setLineDash([]);
-      ctx.stroke();
-    }
-  }
-
-  function computeOutwardNormal(x, y, z, gx, gy, gz, gMag) {
-    if (gMag > 1e-3) {
-      let nx = gx / gMag, ny = gy / gMag, nz = gz / gMag;
-      const dot = nx * x + ny * y + nz * z;
-      if (dot < -0.02) {
-        nx = -nx; ny = -ny; nz = -nz;
-      } else if (Math.abs(dot) <= 0.02 && nz < 0) {
-        nx = -nx; ny = -ny; nz = -nz;
+      var rings = (x0, y0, x1, y1, r, b) => [
+        rrect(x0, y0, x1, y1, r),
+        rrect(x0 + b, y0 + b, x1 - b, y1 - b, Math.max(0.3, r - b))
+      ];
+      function extremes(P, ring) {
+        const pr = ring.map((q) => P(q.u, q.v, 0));
+        let a = 0, b = 0, c = 0;
+        pr.forEach((p, k) => {
+          if (p[0] < pr[a][0]) a = k;
+          if (p[0] > pr[b][0]) b = k;
+          if (p[1] > pr[c][1]) c = k;
+        });
+        return [ring[a], ring[b], ring[c]];
       }
-      return [nx, ny, nz];
-    }
-    const rLen = Math.hypot(x, y, z);
-    if (rLen > 1e-3) return [x / rLen, y / rLen, z / rLen];
-    return [0, 0, 1];
-  }
-
-  function render(dt = 0) {
-    const rect = stage.getBoundingClientRect();
-    if (!rect.width || !rect.height) return false;
-    const dpr = Math.min(win.devicePixelRatio || 1, 2);
-    const cw = Math.round(rect.width * dpr);
-    const ch = Math.round(rect.height * dpr);
-    if (cw !== lastW || ch !== lastH || dpr !== lastDpr) {
-      canvas.width = cw;
-      canvas.height = ch;
-      lastW = cw;
-      lastH = ch;
-      lastDpr = dpr;
-    }
-
-    const cam = makeCam();
-    const { P, depthOf, front, unprojPlane } = cam;
-    const { ground, ink, muted, line } = themeColors;
-    const yv = clamp(yVis.x, 0, 1);
-    const zv = clamp(zVis.x, 0, 1);
-    const pz = platZS.x;
-    const amp = waveAmp.x;
-    const step = 2 / (N - 1);
-
-    ctx.save();
-    ctx.setTransform(cw / 400, 0, 0, ch / 320, 0, 0);
-    ctx.clearRect(0, 0, 400, 320);
-    ctx.lineCap = "round";
-    ctx.lineJoin = "round";
-
-    // 1. Rounded isometric plinth bed (consistent across 1D, 2D, and 3D)
-    const { sil, crease } = prism(P, front, pr, pi, pz - PB, pz);
-    const silPath = new Path2D(sil);
-    ctx.fillStyle = ground;
-    ctx.fill(silPath);
-    ctx.strokeStyle = muted;
-    ctx.lineWidth = 1.05;
-    ctx.setLineDash([]);
-    ctx.stroke(silPath);
-
-    ctx.strokeStyle = line;
-    ctx.lineWidth = 0.8;
-    ctx.stroke(new Path2D(crease));
-    ctx.stroke(new Path2D(poly(ringAt(P, bedRing, pz))));
-
-    // 2. Quadrant grids & coordinate axes
-    const ticks = [-1, -0.5, 0.5, 1];
-    if (yv > 0.04 && zv < 0.95) {
-      // 2D four-quadrant grid lying on plinth top z = pz
-      ctx.globalAlpha = yv * (1 - zv);
-      for (const u of ticks) {
-        drawLine(P(u * R_BED, -R_BED, pz), P(u * R_BED, R_BED, pz), line, 0.7);
-        drawLine(P(-R_BED, u * R_BED, pz), P(R_BED, u * R_BED, pz), line, 0.7);
-      }
-      ctx.globalAlpha = 1;
-    }
-
-    if (zv > 0.04) {
-      // 3D three-quadrant reference planes around world origin (0,0,0)
-      ctx.globalAlpha = zv * 0.82;
-      const qSteps = [0.25, 0.5, 0.75, 1];
-      for (const u of qSteps) {
-        drawLine(P(u * R_BED, 0, 0), P(u * R_BED, R_BED, 0), line, 0.65);
-        drawLine(P(0, u * R_BED, 0), P(R_BED, u * R_BED, 0), line, 0.65);
-        drawLine(P(0, u * R_BED, -R_BED), P(0, u * R_BED, R_BED), line, 0.65);
-        drawLine(P(u * R_BED, 0, -R_BED), P(u * R_BED, 0, R_BED), line, 0.65);
-      }
-      for (const u of ticks) {
-        drawLine(P(0, 0, u * R_BED), P(0, R_BED, u * R_BED), line, 0.65);
-        drawLine(P(0, 0, u * R_BED), P(R_BED, 0, u * R_BED), line, 0.65);
-      }
-      ctx.globalAlpha = 1;
-    }
-
-    // Axes: in 1D/2D they sit on the plinth (z = pz); in 3D they sit at world z = 0
-    const axZ = lerp(pz, 0, zv);
-    const origin = P(0, 0, axZ);
-    const axExt = R_BED * 1.07;
-
-    // X axis
-    drawLine(P(-axExt, 0, axZ), origin, muted, 1.0, [3, 3]);
-    drawLine(origin, P(axExt, 0, axZ), ink, 1.15);
-    drawDot(...P(axExt, 0, axZ), 1.9, ink);
-
-    // Y axis
-    if (yv > 0.03) {
-      ctx.globalAlpha = yv;
-      drawLine(P(0, -axExt, axZ), origin, muted, 1.0, [3, 3]);
-      drawLine(origin, P(0, axExt, axZ), ink, 1.15);
-      drawDot(...P(0, axExt, axZ), 1.9, ink);
-      ctx.globalAlpha = 1;
-    }
-
-    // Z axis (strictly vertical; plus dashed plumb line down to plinth center)
-    if (zv > 0.03) {
-      ctx.globalAlpha = zv;
-      drawLine(P(0, 0, pz), P(0, 0, -R_BED), line, 0.8, [2.5, 2.5]);
-      drawLine(P(0, 0, -axExt), origin, ink, 1.1);
-      drawLine(origin, P(0, 0, axExt), ink, 1.25);
-      drawDot(...P(0, 0, axExt), 2.1, ink);
-      ctx.globalAlpha = 1;
-    }
-
-    // 3. Build 1D / 2D / 3D sample items & update per-pin springs
-    const items = [];
-    let pinsMoving = false;
-    const hoverWorld = hoverPt && !dragging && dim < 3 ? unprojPlane(hoverPt[0], hoverPt[1], pz) : null;
-    const hx = hoverWorld ? hoverWorld[0] / R_BED : NaN;
-    const hy = hoverWorld ? hoverWorld[1] / R_BED : NaN;
-    const hoverOnBed = hoverWorld && Math.abs(hx) <= 1.25 && Math.abs(hy) <= 1.25;
-
-    if (validFormula) {
-      if (dim === 1) {
-        const count = N * 2 - 1;
-        const rawVals = [];
-        let lo = Infinity, hi = -Infinity;
-        for (let i = 0; i < count; i++) {
-          const x = (i / (count - 1)) * 2 - 1;
-          const v = evalField(x, 0, 0, phase, amp);
-          rawVals.push({ x, v });
-          if (Number.isFinite(v)) {
-            if (v < lo) lo = v;
-            if (v > hi) hi = v;
+      function fillet(pts, rs, n = 4) {
+        const m = pts.length, out = [];
+        for (let i = 0; i < m; i++) {
+          const a = pts[(i + m - 1) % m], p = pts[i], b = pts[(i + 1) % m];
+          const la = Math.hypot(a[0] - p[0], a[1] - p[1]), lb = Math.hypot(b[0] - p[0], b[1] - p[1]);
+          const t = Math.min(rs[i], la / 2, lb / 2);
+          const p1 = [p[0] + (a[0] - p[0]) / la * t, p[1] + (a[1] - p[1]) / la * t];
+          const p2 = [p[0] + (b[0] - p[0]) / lb * t, p[1] + (b[1] - p[1]) / lb * t];
+          for (let k = 0; k <= n; k++) {
+            const s = k / n, w = 1 - s;
+            out.push([w * w * p1[0] + 2 * w * s * p[0] + s * s * p2[0], w * w * p1[1] + 2 * w * s * p[1] + s * s * p2[1]]);
           }
         }
-        if (!Number.isFinite(lo) || !Number.isFinite(hi)) { lo = -1; hi = 1; }
-        if (Math.abs(hi - lo) < 1e-4) { lo -= 1; hi += 1; }
-        const step1 = 2 / (count - 1);
+        return out;
+      }
+      function ghost(P, front, ring, z0, depth) {
+        const f = run(ring, front), lowP = ringAt(P, f, z0 - depth);
+        return {
+          d: open(lowP) + [f[0], f[f.length - 1]].map((q) => seg(P(q.u, q.v, z0), P(q.u, q.v, z0 - depth))).join(""),
+          y0: Math.min(...ringAt(P, f, z0).map((p) => p[1])),
+          y1: Math.max(...lowP.map((p) => p[1])) + 2
+        };
+      }
 
-        for (let i = 0; i < count; i++) {
-          const { x, v } = rawVals[i];
-          if (!Number.isFinite(v)) continue;
-          let baseH = 0;
-          if (compiled.mode === "implicit") {
-            const strength = clamp(1 - Math.abs(v) / (step1 * 1.1), 0, 1);
-            baseH = strength * 26;
-          } else {
-            baseH = clamp((v - lo) / (hi - lo), 0, 1) * 26;
-          }
-          let lift = 0;
-          if (hoverOnBed) {
-            const d = Math.hypot(x - hx, hy);
-            if (d < 0.56) lift = 16 * Math.exp(-2.6 * (d / 0.56) ** 2);
-          }
-          const sp = getPinSpring(`1:${i}`, baseH);
-          sp.t = baseH + lift;
-          if (dt > 0 && stepS(sp, dt)) pinsMoving = true;
-          const wx = x * R_BED;
-          const basePt = P(wx, 0, pz);
-          const topPt = P(wx, 0, pz + sp.x);
-          items.push({
-            kind: "1d", x, y: 0, z: 0, val: v, wx, wy: 0, h: sp.x,
-            basePt, topPt, sx: topPt[0], sy: topPt[1],
-            depth: depthOf(wx, 0, pz + sp.x), active: clamp(sp.x / 28, 0, 1),
-          });
+      // packages/hairline/src/core/motion.ts
+      var reduced = false;
+      var setReducedMotion = (on) => {
+        reduced = on;
+      };
+      var reducedMotion = () => reduced;
+      function spring(x, o = {}) {
+        return { x, v: 0, t: x, k: o.k ?? 100, c: o.c ?? 18, m: o.m ?? 1, eps: o.eps ?? 0.01 };
+      }
+      function stepS(sp, dt) {
+        if (reduced) {
+          sp.x = sp.t;
+          sp.v = 0;
+          return false;
         }
-      } else if (dim === 2) {
-        const band = step * 0.62;
-        for (let i = 0; i < N; i++) {
-          const x = i * step - 1;
-          for (let j = 0; j < N; j++) {
-            const y = j * step - 1;
-            const { val, dist } = evalNormDist(x, y, 0, phase, amp);
-            if (!Number.isFinite(val)) continue;
-            const strength = clamp(1 - dist / band, 0, 1);
-            const baseH = strength * 24;
-            let lift = 0;
-            if (hoverOnBed) {
-              const d = Math.hypot(x - hx, y - hy);
-              if (d < 0.58) lift = 18 * Math.exp(-2.5 * (d / 0.58) ** 2);
+        const n = Math.max(1, Math.ceil(dt * 240)), h = dt / n;
+        for (let i = 0; i < n; i++) {
+          const a = (-sp.k * (sp.x - sp.t) - sp.c * sp.v) / sp.m;
+          sp.v += a * h;
+          sp.x += sp.v * h;
+        }
+        if (Math.abs(sp.x - sp.t) < sp.eps && Math.abs(sp.v) < sp.eps * 10) {
+          sp.x = sp.t;
+          sp.v = 0;
+          return false;
+        }
+        return true;
+      }
+      function bezier(x1, y1, x2, y2) {
+        const cx = 3 * x1, bx = 3 * (x2 - x1) - cx, ax = 1 - cx - bx;
+        const cy = 3 * y1, by = 3 * (y2 - y1) - cy, ay = 1 - cy - by;
+        const X = (u) => ((ax * u + bx) * u + cx) * u;
+        const Y = (u) => ((ay * u + by) * u + cy) * u;
+        const dX = (u) => (3 * ax * u + 2 * bx) * u + cx;
+        return (t) => {
+          if (t <= 0) return 0;
+          if (t >= 1) return 1;
+          let u = t;
+          for (let i = 0; i < 8; i++) {
+            const e = X(u) - t;
+            if (Math.abs(e) < 1e-5) break;
+            const d = dX(u);
+            if (Math.abs(d) < 1e-6) break;
+            u -= e / d;
+          }
+          if (!(u >= 0 && u <= 1) || Math.abs(X(u) - t) > 1e-4) {
+            let lo = 0, hi = 1;
+            u = t;
+            for (let i = 0; i < 24; i++) {
+              if (X(u) < t) lo = u;
+              else hi = u;
+              u = (lo + hi) / 2;
             }
-            const sp = getPinSpring(`2:${i},${j}`, baseH);
-            sp.t = baseH + lift;
-            if (dt > 0 && stepS(sp, dt)) pinsMoving = true;
-            const wx = x * R_BED, wy = y * R_BED;
-            const basePt = P(wx, wy, pz);
-            const topPt = P(wx, wy, pz + sp.x);
-            items.push({
-              kind: "2d", x, y, z: 0, val: compiled.evalY ? (y - val) : val,
-              wx, wy, h: sp.x, basePt, topPt, sx: topPt[0], sy: topPt[1],
-              depth: depthOf(wx, wy, pz + sp.x), active: strength,
+          }
+          return Y(u);
+        };
+      }
+      var EASE_LIFT = bezier(0.32, 0.72, 0, 1);
+      var tween = (v, dur = 700) => ({ from: v, to: v, t0: -1e9, dur });
+      var tval = (tw, now) => {
+        const p = clamp((now - tw.t0) / tw.dur, 0, 1);
+        return tw.from + (tw.to - tw.from) * (reduced ? 1 : EASE_LIFT(p));
+      };
+      var tset = (tw, to, now, delay) => {
+        if (tw.to === to) return;
+        tw.from = tval(tw, now);
+        tw.to = to;
+        tw.t0 = now + delay;
+      };
+      var tdone = (tw, now) => reduced || now >= tw.t0 + tw.dur;
+
+      // packages/hairline/src/core/stage.ts
+      var NS = "http://www.w3.org/2000/svg";
+      function mk(tag, attrs, parent) {
+        const e = document.createElementNS(NS, tag);
+        if (attrs) for (const k in attrs) e.setAttribute(k, String(attrs[k]));
+        if (parent) parent.appendChild(e);
+        return e;
+      }
+      function solid(parent) {
+        const g = mk("g", {}, parent);
+        return { g, sil: mk("path", { class: "sil" }, g), cr: mk("path", { class: "nf lo" }, g) };
+      }
+      var put = (el, s) => {
+        el.sil.setAttribute("d", s.sil);
+        el.cr.setAttribute("d", s.crease);
+      };
+      var flatDot = (parent, C, r, cls) => mk("ellipse", { rx: r2(r * C.S), ry: r2(r * C.S * C.k), class: cls }, parent);
+      var place = (el, q) => {
+        el.setAttribute("cx", String(r2(q[0])));
+        el.setAttribute("cy", String(r2(q[1])));
+      };
+      var fid = 0;
+      function fade(svg, y0, y1, a0 = 0.7) {
+        const id = "hl-fd" + ++fid, defs = mk("defs", {}, svg);
+        const lg = mk("linearGradient", { id: id + "g", gradientUnits: "userSpaceOnUse", x1: 0, y1: r2(y0), x2: 0, y2: r2(y1) }, defs);
+        mk("stop", { offset: 0, "stop-color": "#fff", "stop-opacity": a0 }, lg);
+        mk("stop", { offset: 1, "stop-color": "#fff", "stop-opacity": 0 }, lg);
+        const m = mk("mask", { id, maskUnits: "userSpaceOnUse", x: 0, y: 0, width: 400, height: 320 }, defs);
+        mk("rect", { x: 0, y: 0, width: 400, height: 320, fill: `url(#${id}g)` }, m);
+        return `url(#${id})`;
+      }
+      function reflect(svg, parent, P, front, ring, z0, depth) {
+        const r = ghost(P, front, ring, z0, depth);
+        const gh = mk("g", { class: "ghost", mask: fade(svg, r.y0, r.y1) }, parent);
+        mk("path", { d: r.d }, gh);
+      }
+      var boards = [];
+      var byStage = /* @__PURE__ */ new Map();
+      var raf = 0;
+      var last = 0;
+      var io = null;
+      var rm = null;
+      function frame() {
+        const now = performance.now();
+        const dt = Math.min(0.05, Math.max(0, (now - last) / 1e3));
+        last = now;
+        let any = false;
+        for (const b of boards.slice()) if (b.vis && b.awake) {
+          try {
+            b.awake = !!b.tick(dt, now);
+          } catch (err) {
+            b.awake = false;
+            setTimeout(() => {
+              throw err;
             });
           }
+          any = any || b.awake;
         }
-      } else {
-        // 3D voxel space: radial / surface-normal outward expansion tested on static rest positions (Rule 01)
-        const band = step * 0.62;
-        for (let i = 0; i < N; i++) {
-          const x = i * step - 1;
-          for (let j = 0; j < N; j++) {
-            const y = j * step - 1;
-            for (let k = 0; k < N; k++) {
-              const z = k * step - 1;
-              const { val, dist, gx, gy, gz, gMag } = evalNormDist(x, y, z, phase, amp);
-              if (!Number.isFinite(val)) continue;
-              const strength = clamp(1 - dist / band, 0, 1);
-              if (strength <= 0.04) continue;
-              const [nx, ny, nz] = computeOutwardNormal(x, y, z, gx, gy, gz, gMag);
-              const wx0 = x * R_BED, wy0 = y * R_BED, wz0 = z * R_BED;
-              const p0 = P(wx0, wy0, wz0);
-              let dispTarget = 0;
-              if (hoverPt && !dragging) {
-                const ds = Math.hypot(p0[0] - hoverPt[0], p0[1] - hoverPt[1]);
-                if (ds < 52) dispTarget = 16 * Math.exp(-2.4 * (ds / 52) ** 2);
+        raf = any ? requestAnimationFrame(frame) : 0;
+      }
+      function wake(b) {
+        b.awake = true;
+        if (!raf) {
+          last = performance.now();
+          raf = requestAnimationFrame(frame);
+        }
+      }
+      var onMotion = () => {
+        setReducedMotion(!!rm?.matches);
+        boards.forEach(wake);
+      };
+      function start() {
+        if (io) return;
+        io = new IntersectionObserver((es) => {
+          for (const e of es) {
+            const set = byStage.get(e.target);
+            if (!set) continue;
+            for (const b of set) {
+              b.vis = e.isIntersecting;
+              if (b.vis) wake(b);
+            }
+          }
+        }, { rootMargin: "80px" });
+        rm = matchMedia("(prefers-reduced-motion: reduce)");
+        setReducedMotion(rm.matches);
+        rm.addEventListener("change", onMotion);
+      }
+      function stop() {
+        if (raf) cancelAnimationFrame(raf);
+        raf = 0;
+        io?.disconnect();
+        io = null;
+        rm?.removeEventListener("change", onMotion);
+        rm = null;
+      }
+      function register(stage, tick) {
+        start();
+        const b = { stage, tick, vis: false, awake: true };
+        boards.push(b);
+        const peers = byStage.get(stage);
+        if (peers) {
+          for (const p of peers) b.vis = p.vis;
+          peers.add(b);
+          if (b.vis) wake(b);
+        } else {
+          byStage.set(stage, /* @__PURE__ */ new Set([b]));
+          io.observe(stage);
+        }
+        tick(0, performance.now());
+        let gone = false;
+        return {
+          wake: () => {
+            if (!gone) wake(b);
+          },
+          unregister: () => {
+            if (gone) return;
+            gone = true;
+            boards = boards.filter((x) => x !== b);
+            const set = byStage.get(stage);
+            if (set) {
+              set.delete(b);
+              if (!set.size) {
+                byStage.delete(stage);
+                io?.unobserve(stage);
               }
-              const sp = getPinSpring(`3:${i},${j},${k}`, 0);
-              sp.t = dispTarget;
+            }
+            if (!boards.length) stop();
+          }
+        };
+      }
+      var handlers = /* @__PURE__ */ new WeakMap();
+      var touring = /* @__PURE__ */ new WeakMap();
+      function pointer(stage, on) {
+        handlers.set(stage, on);
+        let tm = 0;
+        const pt = (e) => {
+          const r = stage.getBoundingClientRect();
+          return [(e.clientX - r.left) / r.width * 400, (e.clientY - r.top) / r.height * 320];
+        };
+        const move = (e) => {
+          clearTimeout(tm);
+          touring.get(stage)?.hold();
+          on.move(pt(e), e);
+        };
+        const down = (e) => {
+          clearTimeout(tm);
+          touring.get(stage)?.hold();
+          if (e.pointerType !== "mouse") stage.releasePointerCapture?.(e.pointerId);
+          if (on.down) on.down(pt(e), e);
+          else on.move(pt(e), e);
+        };
+        const leave = (e) => {
+          clearTimeout(tm);
+          tm = window.setTimeout(() => {
+            on.leave(e);
+            touring.get(stage)?.release();
+          }, e.pointerType === "mouse" ? 0 : 1400);
+        };
+        stage.addEventListener("pointermove", move);
+        stage.addEventListener("pointerdown", down);
+        stage.addEventListener("pointerleave", leave);
+        return () => {
+          clearTimeout(tm);
+          if (handlers.get(stage) === on) handlers.delete(stage);
+          stage.removeEventListener("pointermove", move);
+          stage.removeEventListener("pointerdown", down);
+          stage.removeEventListener("pointerleave", leave);
+        };
+      }
+      var LAP = [[128, 150], [200, 118], [272, 150], [200, 206], null];
+      var TRAVEL = 900;
+      var DWELL = 1200;
+      var REST = 1800;
+      var RESUME = 1200;
+      var STAGGER = 450;
+      var GHOST = { pointerType: "ghost" };
+      var started = 0;
+      function entry([x, y]) {
+        const dx = x - 200, dy = y - 160;
+        if (!dx && !dy) return [200, 320];
+        const k = Math.min(dx ? (dx > 0 ? 200 : -200) / dx : Infinity, dy ? (dy > 0 ? 160 : -160) / dy : Infinity);
+        return [200 + dx * k, 160 + dy * k];
+      }
+      function tour(stage, stops, onStop) {
+        let i = 0;
+        let wait = RESUME + STAGGER * (started++ % 4);
+        let t = -1;
+        let at = null;
+        let origin = [200, 320];
+        let hand = false, keys = stage.contains(stage.ownerDocument.activeElement);
+        let gone = false;
+        const leave = () => {
+          at = null;
+          t = -1;
+          handlers.get(stage)?.leave(GHOST);
+        };
+        const tick = (dt) => {
+          if (hand || keys || !stops.length) return false;
+          if (reducedMotion()) {
+            if (at) leave();
+            return false;
+          }
+          if (wait > 0) {
+            wait -= dt * 1e3;
+            return true;
+          }
+          const stop2 = stops[i];
+          if (stop2 === null) {
+            if (at) leave();
+            onStop?.(i);
+            i = (i + 1) % stops.length;
+            wait = REST;
+            return true;
+          }
+          const h = handlers.get(stage);
+          if (!h) return true;
+          if (t < 0) {
+            origin = at ?? entry(stop2);
+            t = 0;
+          }
+          t = Math.min(TRAVEL, t + dt * 1e3);
+          const k = EASE_LIFT(t / TRAVEL);
+          at = [origin[0] + (stop2[0] - origin[0]) * k, origin[1] + (stop2[1] - origin[1]) * k];
+          h.move(at, GHOST);
+          if (t < TRAVEL) return true;
+          onStop?.(i);
+          i = (i + 1) % stops.length;
+          t = -1;
+          wait = DWELL;
+          return true;
+        };
+        const take = () => {
+          at = null;
+          t = -1;
+        };
+        const give = () => {
+          if (hand || keys) return;
+          i = 0;
+          t = -1;
+          wait = RESUME;
+          board.wake();
+        };
+        const me = {
+          hold: () => {
+            hand = true;
+            take();
+          },
+          release: () => {
+            if (!hand) return;
+            hand = false;
+            give();
+          }
+        };
+        const focusIn = () => {
+          keys = true;
+          take();
+        };
+        const focusOut = (e) => {
+          if (keys && !stage.contains(e.relatedTarget)) {
+            keys = false;
+            give();
+          }
+        };
+        stage.addEventListener("focusin", focusIn);
+        stage.addEventListener("focusout", focusOut);
+        touring.set(stage, me);
+        const board = register(stage, tick);
+        return {
+          stop: () => {
+            if (gone) return;
+            gone = true;
+            board.unregister();
+            stage.removeEventListener("focusin", focusIn);
+            stage.removeEventListener("focusout", focusOut);
+            if (touring.get(stage) === me) touring.delete(stage);
+            if (at) leave();
+          }
+        };
+      }
+      function disposer() {
+        let fns = [];
+        return {
+          add: (fn) => {
+            fns.push(fn);
+          },
+          on: (target, type, fn, opts) => {
+            const h = fn;
+            target.addEventListener(type, h, opts);
+            fns.push(() => target.removeEventListener(type, h, opts));
+          },
+          dispose: () => {
+            const run2 = fns;
+            fns = [];
+            for (let i = run2.length - 1; i >= 0; i--) run2[i]();
+          }
+        };
+      }
+
+      // packages/hairline/src/core/styles.ts
+      var LIGHT = { plate: "#ffffff", hi: "#232327", edge: "#a4a4ac", mid: "#c3c3c9", lo: "#e0e0e4" };
+      var DARK = { plate: "#08090a", hi: "#d0d6e0", edge: "#5b5d64", mid: "#3e3e44", lo: "#29292d" };
+      var KEYS = ["plate", "hi", "edge", "mid", "lo"];
+      var vars = (p) => KEYS.map((k) => `--hl-${k}:var(--hairline-${k},${p[k]});`).join("");
+      var EASE = "cubic-bezier(0.5,0,0.1,1)";
+      var SVG = ":where([data-hairline]>svg)";
+      function css(lightDark) {
+        const both = Object.fromEntries(KEYS.map((k) => [k, `light-dark(${LIGHT[k]},${DARK[k]})`]));
+        return [
+          // the box, and the palette: light unless something below says otherwise
+          `:where([data-hairline]){display:block;position:relative;aspect-ratio:5/4;touch-action:pan-y;user-select:none;-webkit-user-select:none;--hl-sw:var(--hairline-stroke,0.9);${vars(LIGHT)}}`,
+          // the page's color-scheme
+          lightDark ? `:where([data-hairline]){${vars(both)}}` : "",
+          // an ancestor that says dark
+          `:where(.dark,[data-theme="dark"]) :where([data-hairline]){${vars(DARK)}}`,
+          // the figure's own theme option
+          `:where([data-hairline][data-hairline-theme="light"]){${vars(LIGHT)}}`,
+          `:where([data-hairline][data-hairline-theme="dark"]){${vars(DARK)}}`,
+          `:where([data-hairline]:focus-visible){outline:1.5px solid var(--hl-hi);outline-offset:2px}`,
+          `${SVG}{position:absolute;inset:0;width:100%;height:100%;display:block}`,
+          // Riffle's live region: read, not seen
+          `:where([data-hairline]>[data-hairline-live]){position:absolute;width:1px;height:1px;margin:-1px;padding:0;border:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap}`,
+          // the drawing: plates are filled with the plate colour and painted back to front
+          `${SVG} :where(path,polygon,ellipse,line){fill:var(--hl-plate);stroke:var(--hl-mid);stroke-width:var(--hl-sw);vector-effect:non-scaling-stroke;stroke-linejoin:round;stroke-linecap:round;transition:stroke 260ms ${EASE}}`,
+          `${SVG} :where(.nf){fill:none}`,
+          `${SVG} :where(.fo){stroke:none}`,
+          `${SVG} :where(.sil){stroke:var(--hl-edge)}`,
+          `${SVG} :where(.hi){stroke:var(--hl-hi)}`,
+          `${SVG} :where(.lo){stroke:var(--hl-lo)}`,
+          `${SVG} :where(.dash){stroke-dasharray:1 3}`,
+          `${SVG} :where(.dot){stroke:none;fill:var(--hl-hi);transition:fill 260ms ${EASE}}`,
+          `${SVG} :where(.dot.m){fill:var(--hl-edge)}`,
+          `${SVG} :where(.dot.off){fill:var(--hl-lo)}`,
+          `${SVG} :where(.ghost path){fill:none;stroke:var(--hl-mid)}`
+        ].join("");
+      }
+      var done = /* @__PURE__ */ new WeakSet();
+      function inject(root) {
+        if (done.has(root)) return;
+        done.add(root);
+        const doc = root.nodeType === 9 ? root : root.ownerDocument;
+        const win = doc.defaultView;
+        const text = css(!!win?.CSS?.supports?.("color", "light-dark(#000,#fff)"));
+        if (win && "adoptedStyleSheets" in root) {
+          try {
+            const sheet = new win.CSSStyleSheet();
+            sheet.replaceSync(text);
+            root.adoptedStyleSheets = [...root.adoptedStyleSheets, sheet];
+            return;
+          } catch {
+          }
+        }
+        const style = doc.createElement("style");
+        style.setAttribute("data-hairline-style", "");
+        style.textContent = text;
+        (root.nodeType === 9 ? doc.head ?? doc.documentElement : root).appendChild(style);
+      }
+      return __toCommonJS(kernel_exports);
+    })();
+    /* /hairline kernel */
+  </script>
+  <script id="hl-bench">
+    (() => {
+      const $ = (id) => document.getElementById(id);
+      const root = document.documentElement, params = new URLSearchParams(location.search);
+      const DIM_LABELS = { 1: "1D (X)", 2: "2D (X,Y)", 3: "3D (X,Y,Z)" };
+
+      const dark = () => (root.dataset.theme ? root.dataset.theme === "dark" : matchMedia("(prefers-color-scheme: dark)").matches);
+      const syncTheme = () => { $("theme").textContent = dark() ? "dark" : "light"; };
+      $("theme").addEventListener("click", () => { root.dataset.theme = dark() ? "light" : "dark"; syncTheme(); });
+      if (["light", "dark"].includes(params.get("theme"))) root.dataset.theme = params.get("theme");
+      syncTheme();
+
+      const w = Number(params.get("w"));
+      if (w > 0) document.querySelector("main").style.maxWidth = w + "px";
+
+      const slider = $("intensity"), outEl = $("value");
+      const qInt = (params.get("intensity") || "").trim();
+      if (qInt && Number.isFinite(Number(qInt))) {
+        const num = Number(qInt);
+        const mapped = num <= 1 ? Math.round(5 + Math.min(1, Math.max(0, num)) * 8) : Math.round(num);
+        slider.value = String(Math.min(13, Math.max(5, mapped)));
+      }
+      outEl.textContent = slider.value;
+
+      window.hairline = (figure) => {
+        const stage = $("stage");
+        HL.inject(document);
+        stage.setAttribute("data-hairline", figure.name);
+        stage.setAttribute("role", "img");
+        stage.setAttribute("aria-label", figure.means);
+        const svg = HL.mk("svg", { viewBox: "0 0 400 320", "aria-hidden": "true" }, stage);
+
+        let readVal = "3D · rest";
+        const read = {
+          get textContent() { return readVal; },
+          set textContent(v) { readVal = v == null ? "" : String(v); $("read").textContent = readVal; },
+        };
+
+        document.title = "Hairline · " + figure.name;
+        $("name").textContent = figure.name;
+        $("means").textContent = figure.means;
+
+        const handle = figure.mount({ stage, svg, read }, Number(slider.value));
+        const formulaInput = $("formula"), errEl = $("expr-error");
+        const dimDec = $("dim-dec"), dimInc = $("dim-inc"), dimVal = $("dim-val"), prefixEl = $("formula-prefix");
+        const state = handle.getState ? handle.getState() : { dim: 3, expr: "", presets: {} };
+        let curDim = state.dim;
+
+        const presetBtns = [];
+        const presetsBox = $("presets");
+
+        function syncDimUi(d) {
+          curDim = d;
+          dimVal.textContent = DIM_LABELS[d] || (d + "D");
+          prefixEl.textContent = d + "D";
+          dimDec.disabled = d <= 1;
+          dimInc.disabled = d >= 3;
+        }
+
+        function syncPresetHighlight(exprText) {
+          const norm = String(exprText || "").trim().replace(/\s+/g, " ");
+          for (const { btn, p } of presetBtns) {
+            btn.classList.toggle("active", p.dim === curDim && p.expr.replace(/\s+/g, " ") === norm);
+          }
+        }
+
+        function clearErr() { errEl.hidden = true; errEl.textContent = ""; }
+        function showErr(msg) { errEl.hidden = false; errEl.textContent = msg; }
+
+        function applyFormula(exprText) {
+          try {
+            handle.setParam("formula", exprText);
+            clearErr();
+            syncPresetHighlight(exprText);
+          } catch (err) {
+            showErr(err.message);
+            syncPresetHighlight("");
+          }
+        }
+
+        function stepDimension(delta) {
+          const target = Math.min(3, Math.max(1, curDim + delta));
+          if (target === curDim) return;
+          try {
+            const res = handle.setParam("dim", target);
+            syncDimUi(target);
+            if (res?.sync?.formula !== undefined) formulaInput.value = res.sync.formula;
+            clearErr();
+            syncPresetHighlight(formulaInput.value);
+          } catch (err) {
+            syncDimUi(target);
+            showErr(err.message);
+            syncPresetHighlight("");
+          }
+        }
+
+        dimDec.addEventListener("click", () => stepDimension(-1));
+        dimInc.addEventListener("click", () => stepDimension(1));
+
+        for (const [key, p] of Object.entries(state.presets || {})) {
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "chip";
+          btn.textContent = key;
+          btn.addEventListener("click", () => {
+            const res = handle.setParam("preset", key);
+            syncDimUi(res?.sync?.dim ?? p.dim);
+            formulaInput.value = p.expr;
+            clearErr();
+            syncPresetHighlight(p.expr);
+          });
+          presetsBox.appendChild(btn);
+          presetBtns.push({ btn, p });
+        }
+
+        syncDimUi(curDim);
+        formulaInput.value = state.expr;
+        syncPresetHighlight(state.expr);
+
+        const qDim = Number(params.get("dim"));
+        if ([1, 2, 3].includes(qDim) && qDim !== curDim) stepDimension(qDim - curDim);
+        const qExpr = (params.get("f") || "").trim();
+        if (qExpr) { formulaInput.value = qExpr; applyFormula(qExpr); }
+
+        slider.addEventListener("input", () => {
+          const n = Math.min(13, Math.max(5, Math.round(Number(slider.value))));
+          slider.value = String(n);
+          outEl.textContent = String(n);
+          handle.set(n);
+        });
+
+        const playBtn = $("play");
+        playBtn.addEventListener("click", () => {
+          const next = playBtn.getAttribute("aria-pressed") !== "true";
+          playBtn.setAttribute("aria-pressed", String(next));
+          handle.setPlaying(next);
+        });
+        if (params.get("play") === "1") playBtn.click();
+
+        $("reset-view").addEventListener("click", () => {
+          handle.resetView?.();
+        });
+
+        $("formula-form").addEventListener("submit", (e) => {
+          e.preventDefault();
+          applyFormula(formulaInput.value);
+        });
+
+        let timer = 0;
+        formulaInput.addEventListener("input", () => {
+          clearTimeout(timer);
+          timer = setTimeout(() => applyFormula(formulaInput.value), 200);
+        });
+      };
+    })();
+  </script>
+  <script type="module" id="hl-figure">
+    /**
+     * Pin Matrix Plot (1D / 2D / 3D Monochrome Voxel Space):
+     * Dynamically unfolds axes, a rounded isometric plinth bed, and quadrant
+     * reference planes across 1D (X), 2D (X,Y), and 3D (X,Y,Z) using a strict
+     * orthonormal turntable camera (Z always strictly vertical), with AST dimension
+     * validation, platform pin-lift (1D/2D), radial/normal outward expansion (3D),
+     * 3D drag-orbit, and harmonic wave play mode.
+     */
+    const {
+      circ, clamp, disposer, lerp, poly, pointer, prism, register,
+      ringAt, rings, rrect, spring, stepS,
+    } = HL;
+
+    const CONSTS = { pi: Math.PI, e: Math.E, tau: Math.PI * 2 };
+    const FUNCS = {
+      sin: Math.sin, cos: Math.cos, tan: Math.tan,
+      asin: Math.asin, acos: Math.acos, atan: Math.atan, atan2: Math.atan2,
+      sinh: Math.sinh, cosh: Math.cosh, tanh: Math.tanh,
+      exp: Math.exp, log: Math.log, ln: Math.log, sqrt: Math.sqrt, cbrt: Math.cbrt,
+      abs: Math.abs, sign: Math.sign, floor: Math.floor, ceil: Math.ceil, round: Math.round,
+      min: Math.min, max: Math.max, hypot: Math.hypot, pow: Math.pow,
+      clamp: (v, a, b) => Math.max(a, Math.min(b, v)),
+      sinc: (u) => (Math.abs(u) < 1e-6 ? 1 : Math.sin(u) / u),
+    };
+
+    const DIM_DEFAULTS = {
+      1: "sin(x*4)",
+      2: "x^2 + y^2 = 0.6",
+      3: "x^2 + y^2 + z^2 = 0.62",
+    };
+
+    const PRESET_MAP = {
+      "1d-wave": { dim: 1, expr: "sin(x*4)" },
+      "2d-circle": { dim: 2, expr: "x^2 + y^2 = 0.6" },
+      "2d-sine": { dim: 2, expr: "y = 0.72 * sin(x*3.4)" },
+      "3d-sphere": { dim: 3, expr: "x^2 + y^2 + z^2 = 0.62" },
+      "3d-torus": { dim: 3, expr: "(sqrt(x^2 + y^2) - 0.56)^2 + z^2 = 0.085" },
+      "3d-ripple": { dim: 3, expr: "z = 0.78 * cos(r*5) * exp(-r*0.95)" },
+      "3d-saddle": { dim: 3, expr: "z = 0.75 * (x^2 - y^2)" },
+    };
+
+    /** Safe recursive-descent math expression parser (zero eval / new Function). */
+    function parseSingleExpr(raw) {
+      const src = String(raw || "").trim().replace(/\*\*/g, "^");
+      if (!src) throw new Error("函式不可為空白");
+
+      const tokens = [];
+      let i = 0;
+      while (i < src.length) {
+        const c = src[i];
+        if (/\s/.test(c)) { i++; continue; }
+        if (/[0-9.]/.test(c)) {
+          let j = i;
+          while (j < src.length && /[0-9.]/.test(src[j])) j++;
+          if (j < src.length && /[eE]/.test(src[j])) {
+            j++;
+            if (src[j] === "+" || src[j] === "-") j++;
+            while (j < src.length && /[0-9]/.test(src[j])) j++;
+          }
+          const num = Number(src.slice(i, j));
+          if (!Number.isFinite(num)) throw new Error(`無效數值 "${src.slice(i, j)}"`);
+          tokens.push({ t: "num", v: num });
+          i = j;
+          continue;
+        }
+        if (/[a-zA-Z_]/.test(c)) {
+          let j = i;
+          while (j < src.length && /[a-zA-Z0-9_]/.test(src[j])) j++;
+          tokens.push({ t: "id", v: src.slice(i, j).toLowerCase() });
+          i = j;
+          continue;
+        }
+        if ("+-*/^(),".includes(c)) {
+          tokens.push({ t: "op", v: c });
+          i++;
+          continue;
+        }
+        throw new Error(`不支援的字元 "${c}"`);
+      }
+
+      const toks = [];
+      for (let k = 0; k < tokens.length; k++) {
+        const cur = tokens[k];
+        if (toks.length) {
+          const prev = toks[toks.length - 1];
+          const prevEnds = prev.t === "num" || prev.t === "id" || (prev.t === "op" && prev.v === ")");
+          const curStarts = cur.t === "num" || cur.t === "id" || (cur.t === "op" && cur.v === "(");
+          const isFnCall = prev.t === "id" && FUNCS[prev.v] && cur.t === "op" && cur.v === "(";
+          if (prevEnds && curStarts && !isFnCall) toks.push({ t: "op", v: "*" });
+        }
+        toks.push(cur);
+      }
+
+      let pos = 0;
+      const vars = new Set();
+      const peek = () => toks[pos];
+      const take = () => toks[pos++];
+
+      function parseAdd() {
+        let left = parseMul();
+        while (peek()?.t === "op" && (peek().v === "+" || peek().v === "-")) {
+          const op = take().v, right = parseMul();
+          const l = left, r = right;
+          left = op === "+" ? (v) => l(v) + r(v) : (v) => l(v) - r(v);
+        }
+        return left;
+      }
+
+      function parseMul() {
+        let left = parseUnary();
+        while (peek()?.t === "op" && (peek().v === "*" || peek().v === "/")) {
+          const op = take().v, right = parseUnary();
+          const l = left, r = right;
+          left = op === "*" ? (v) => l(v) * r(v) : (v) => l(v) / r(v);
+        }
+        return left;
+      }
+
+      function parseUnary() {
+        if (peek()?.t === "op" && (peek().v === "+" || peek().v === "-")) {
+          const op = take().v, sub = parseUnary();
+          return op === "-" ? (v) => -sub(v) : sub;
+        }
+        return parsePow();
+      }
+
+      function parsePow() {
+        const base = parsePrimary();
+        if (peek()?.t === "op" && peek().v === "^") {
+          take();
+          const exp = parseUnary();
+          return (v) => Math.pow(base(v), exp(v));
+        }
+        return base;
+      }
+
+      function parsePrimary() {
+        const tok = peek();
+        if (!tok) throw new Error("表達式未完成");
+        if (tok.t === "num") { take(); const n = tok.v; return () => n; }
+        if (tok.t === "op" && tok.v === "(") {
+          take();
+          const inner = parseAdd();
+          if (peek()?.t !== "op" || peek().v !== ")") throw new Error("缺少右括號 ')'");
+          take();
+          return inner;
+        }
+        if (tok.t === "id") {
+          take();
+          const name = tok.v;
+          if (Object.prototype.hasOwnProperty.call(CONSTS, name)) {
+            const c = CONSTS[name];
+            return () => c;
+          }
+          if (name === "x") { vars.add("x"); return (v) => v.x; }
+          if (name === "y") { vars.add("y"); return (v) => v.y; }
+          if (name === "z") { vars.add("z"); return (v) => v.z; }
+          if (name === "r") { vars.add("r"); return (v) => v.r; }
+          if (name === "rho") { vars.add("rho"); return (v) => v.rho; }
+          if (name === "a" || name === "theta") { vars.add("a"); return (v) => v.a; }
+          if (name === "t") { vars.add("t"); return (v) => v.t; }
+          const fn = FUNCS[name];
+          if (fn) {
+            if (peek()?.t !== "op" || peek().v !== "(") throw new Error(`函式 ${name} 後需接 '('`);
+            take();
+            const args = [];
+            if (!(peek()?.t === "op" && peek().v === ")")) {
+              args.push(parseAdd());
+              while (peek()?.t === "op" && peek().v === ",") { take(); args.push(parseAdd()); }
+            }
+            if (peek()?.t !== "op" || peek().v !== ")") throw new Error(`函式 ${name}() 缺少 ')'`);
+            take();
+            return (v) => fn(...args.map((argFn) => argFn(v)));
+          }
+          throw new Error(`未知符號 "${name}"`);
+        }
+        throw new Error(`未預期的符號 "${tok.v}"`);
+      }
+
+      const fn = parseAdd();
+      if (pos < toks.length) throw new Error(`未預期的符號 "${toks[pos].v}"`);
+      return { fn, vars };
+    }
+
+    /** Compile formula and strictly validate compatibility with active dimension (1D / 2D / 3D). */
+    function compileForDimension(raw, dim) {
+      const cleaned = String(raw || "").trim();
+      if (!cleaned) throw new Error("請輸入數學函式或方程式");
+      const parts = cleaned.split("=");
+      if (parts.length > 2) throw new Error("僅支援單一等號 '='");
+
+      if (parts.length === 2) {
+        const lhsRaw = parts[0].trim();
+        const rhsRaw = parts[1].trim();
+        const lhsId = lhsRaw.toLowerCase();
+
+        if (lhsId === "y" || lhsId === "z") {
+          const rhs = parseSingleExpr(rhsRaw);
+          if (lhsId === "y") {
+            if (dim < 2) throw new Error("目前為 1D，y = f(x) 需要至少 2D（請按 + 升維）");
+            if (rhs.vars.has("z") || rhs.vars.has("rho")) {
+              throw new Error(dim === 2 ? "目前為 2D，不可使用變數 z（請按 + 升至 3D）" : "顯式 y = ... 右側不可含 z；請改寫為等式");
+            }
+            if (dim === 2 && (rhs.vars.has("y") || rhs.vars.has("r") || rhs.vars.has("a"))) {
+              throw new Error("2D 顯式 y = f(x) 右側不可含 y / r / a；請改寫為隱式等式如 x^2+y^2=0.6");
+            }
+            if (!rhs.vars.has("y")) {
+              return { mode: dim === 2 ? "explicit2D" : "implicit", fn: (v) => v.y - rhs.fn(v), evalY: rhs.fn, usesT: rhs.vars.has("t") };
+            }
+          }
+          if (lhsId === "z") {
+            if (dim < 3) throw new Error(`目前為 ${dim}D，z = f(x, y) 需要 3D（請按 + 升至 3D）`);
+            if (rhs.vars.has("z") || rhs.vars.has("rho")) {
+              throw new Error("顯式 z = f(x, y) 右側不可含 z；請改寫為隱式等式如 x^2+y^2+z^2=0.62");
+            }
+            return { mode: "explicit3D", fn: (v) => v.z - rhs.fn(v), evalZ: rhs.fn, usesT: rhs.vars.has("t") };
+          }
+        }
+
+        const lhs = parseSingleExpr(lhsRaw);
+        const rhs = parseSingleExpr(rhsRaw);
+        const allVars = new Set([...lhs.vars, ...rhs.vars]);
+        if (dim === 1) {
+          if (allVars.has("z") || allVars.has("rho")) throw new Error("目前為 1D，不可使用變數 z（請按 + 升至 3D）");
+          if (allVars.has("y") || allVars.has("r") || allVars.has("a")) throw new Error("目前為 1D，不可使用變數 y / r / a（請按 + 升至 2D）");
+        } else if (dim === 2) {
+          if (allVars.has("z") || allVars.has("rho")) throw new Error("目前為 2D，不可使用變數 z（請按 + 升至 3D）");
+        }
+        return { mode: "implicit", fn: (v) => lhs.fn(v) - rhs.fn(v), usesT: allVars.has("t") };
+      }
+
+      // Bare expression (no '='): interpreted explicitly in current dimension.
+      const expr = parseSingleExpr(cleaned);
+      if (dim === 1) {
+        if (expr.vars.has("z") || expr.vars.has("rho")) throw new Error("目前為 1D，不可使用變數 z（請按 + 升至 3D）");
+        if (expr.vars.has("y") || expr.vars.has("r") || expr.vars.has("a")) throw new Error("目前為 1D，不可使用變數 y / r / a（請按 + 升至 2D）");
+        return { mode: "explicit1D", fn: expr.fn, usesT: expr.vars.has("t") };
+      }
+      if (dim === 2) {
+        if (expr.vars.has("z") || expr.vars.has("rho")) throw new Error("目前為 2D，不可使用變數 z（請按 + 升至 3D）");
+        if (expr.vars.has("y") || expr.vars.has("r") || expr.vars.has("a")) {
+          throw new Error("目前為 2D，偵測到變數 y / r / a；請改寫為等式（如 x^2+y^2=0.6）或按 + 升至 3D");
+        }
+        return { mode: "explicit2D", fn: (v) => v.y - expr.fn(v), evalY: expr.fn, usesT: expr.vars.has("t") };
+      }
+      if (expr.vars.has("z") || expr.vars.has("rho")) {
+        throw new Error("3D 含變數 z 時請以等式輸入（例如 x^2 + y^2 + z^2 = 0.62）");
+      }
+      return { mode: "explicit3D", fn: (v) => v.z - expr.fn(v), evalZ: expr.fn, usesT: expr.vars.has("t") };
+    }
+
+    const R_BED = 54, EXT_P = 68, PB = 7;
+    const DEFAULT_AZ = Math.PI / 4, DEFAULT_EL = Math.PI / 6;
+
+    function mount({ stage, svg, read }, value) {
+      const bag = disposer();
+      const doc = stage.ownerDocument;
+      const win = doc.defaultView || window;
+
+      // Keep svg sizing intact (5:4 aspect ratio), overlay a crisp HiDPI canvas inside stage.
+      const prevPos = stage.style.position;
+      if (win.getComputedStyle(stage).position === "static") stage.style.position = "relative";
+      svg.replaceChildren();
+      const canvas = doc.createElement("canvas");
+      canvas.setAttribute("aria-hidden", "true");
+      canvas.style.cssText = "position:absolute;inset:0;width:100%;height:100%;display:block;pointer-events:none;";
+      stage.appendChild(canvas);
+      const ctx = canvas.getContext("2d");
+      bag.add(() => {
+        canvas.remove();
+        stage.style.position = prevPos;
+      });
+
+      // Precomputed plinth rings & cap unit circle
+      const [pr, pi] = rings(-EXT_P, -EXT_P, EXT_P, EXT_P, 11, 2.2);
+      const bedRing = rrect(-R_BED - 4, -R_BED - 4, R_BED + 4, R_BED + 4, 5, 4);
+      const capUnit = circ(1, 14);
+
+      // State
+      let dim = 3;
+      let N = clamp(Math.round(value || 9), 5, 13);
+      let exprText = DIM_DEFAULTS[3];
+      let compiled = compileForDimension(exprText, dim);
+      let validFormula = true;
+      let playing = false, phase = 0;
+      let hoverPt = null, dragging = false, dragLast = null;
+
+      // Springs for strict orthonormal turntable camera, plinth elevation, and axis unfolding
+      const yVis = spring(1, { k: 90, c: 17, m: 1, eps: 0.004 });
+      const zVis = spring(1, { k: 90, c: 17, m: 1, eps: 0.004 });
+      const azS = spring(DEFAULT_AZ, { k: 95, c: 18, m: 1, eps: 0.002 });
+      const elS = spring(DEFAULT_EL, { k: 95, c: 18, m: 1, eps: 0.002 });
+      const scaleS = spring(1.18, { k: 85, c: 17, m: 1, eps: 0.003 });
+      const cyS = spring(152, { k: 85, c: 17, m: 1, eps: 0.05 });
+      const platZS = spring(-64, { k: 85, c: 17, m: 1, eps: 0.05 });
+      const waveAmp = spring(0, { k: 60, c: 14, m: 1, eps: 0.005 });
+
+      // Per-pin / per-voxel displacement springs (keyed by grid index; reset on dim/N change)
+      const pinSprings = new Map();
+      function getPinSpring(key, initVal = 0) {
+        let sp = pinSprings.get(key);
+        if (!sp) {
+          sp = spring(initVal, { k: 110, c: 18, m: 1, eps: 0.02 });
+          pinSprings.set(key, sp);
+        }
+        return sp;
+      }
+
+      let themeColors = { ground: "#ffffff", ink: "#232327", muted: "#6f6f78", line: "#e0e0e4" };
+      function readTheme() {
+        const cs = win.getComputedStyle(stage);
+        const rs = win.getComputedStyle(doc.documentElement);
+        const pick = (prop, fallback) => (cs.getPropertyValue(prop) || rs.getPropertyValue(prop) || "").trim() || fallback;
+        themeColors = {
+          ground: pick("--ground", "#ffffff"),
+          ink: pick("--ink", "#232327"),
+          muted: pick("--muted", "#6f6f78"),
+          line: pick("--line", "#e0e0e4"),
+        };
+      }
+      readTheme();
+
+      let dirty = true;
+      let lastW = 0, lastH = 0, lastDpr = 0;
+
+      // Orthonormal turntable camera: Z axis always stays strictly vertical (Δsx = 0)
+      function makeCam() {
+        const cosP = Math.cos(azS.x), sinP = Math.sin(azS.x);
+        const cosT = Math.cos(elS.x), sinT = Math.sin(elS.x);
+        const s = scaleS.x, cx = 200, cy = cyS.x;
+        const P = (wx, wy, wz) => [
+          cx + (-wx * sinP + wy * cosP) * s,
+          cy + (wx * cosP * sinT + wy * sinP * sinT - wz * cosT) * s,
+        ];
+        const depthOf = (wx, wy, wz) => wx * cosP * cosT + wy * sinP * cosT + wz * sinT;
+        const front = (sample) => sample.nu * cosP + sample.nv * sinP > -1e-6;
+        const unprojPlane = (sx, sy, zPlane) => {
+          const dx = (sx - cx) / s;
+          const q = ((sy - cy) / s + zPlane * cosT) / Math.max(sinT, 0.15);
+          return [-dx * sinP + q * cosP, dx * cosP + q * sinP];
+        };
+        return { P, depthOf, front, unprojPlane };
+      }
+
+      const env = { x: 0, y: 0, z: 0, r: 0, rho: 0, a: 0, t: 0 };
+      function evalField(x, y, z, t, amp) {
+        let wx = x, wy = y, wz = z;
+        if (amp > 0.002 && !compiled.usesT) {
+          if (dim === 1) {
+            wx = x + 0.14 * amp * Math.sin(t + x * 2.2);
+          } else if (dim === 2) {
+            wx = x + 0.10 * amp * Math.sin(t + y * 2.3);
+            wy = y + 0.10 * amp * Math.cos(t * 0.9 + x * 2.3);
+          } else {
+            wx = x + 0.09 * amp * Math.sin(t + y * 2.4);
+            wy = y + 0.09 * amp * Math.cos(t * 0.88 + z * 2.4);
+            wz = z + 0.09 * amp * Math.sin(t * 1.08 + x * 2.4);
+          }
+        }
+        env.x = wx;
+        env.y = wy;
+        env.z = wz;
+        env.r = Math.hypot(wx, wy);
+        env.rho = Math.hypot(wx, wy, wz);
+        env.a = Math.atan2(wy, wx);
+        env.t = amp > 0.002 ? t : 0;
+        const raw = compiled.fn(env);
+        return Number.isFinite(raw) ? raw : NaN;
+      }
+
+      function evalNormDist(x, y, z, t, amp) {
+        const val = evalField(x, y, z, t, amp);
+        if (!Number.isFinite(val)) return { val: NaN, dist: Infinity, gx: 0, gy: 0, gz: 1 };
+        const eps = 0.025;
+        let gx = 0, gy = 0, gz = 0;
+        const dx = (evalField(x + eps, y, z, t, amp) - evalField(x - eps, y, z, t, amp)) / (2 * eps);
+        if (Number.isFinite(dx)) gx = dx;
+        if (dim >= 2) {
+          const dy = (evalField(x, y + eps, z, t, amp) - evalField(x, y - eps, z, t, amp)) / (2 * eps);
+          if (Number.isFinite(dy)) gy = dy;
+        }
+        if (dim >= 3) {
+          const dz = (evalField(x, y, z + eps, t, amp) - evalField(x, y, z - eps, t, amp)) / (2 * eps);
+          if (Number.isFinite(dz)) gz = dz;
+        }
+        const gMag = Math.hypot(gx, gy, gz);
+        const grad = Math.max(gMag, 0.35);
+        return { val, dist: Math.abs(val) / grad, gx, gy, gz, gMag };
+      }
+
+      let probed = null;
+
+      function drawLine(a, b, color, width, dash = null) {
+        ctx.beginPath();
+        ctx.moveTo(a[0], a[1]);
+        ctx.lineTo(b[0], b[1]);
+        ctx.strokeStyle = color;
+        ctx.lineWidth = width;
+        ctx.setLineDash(dash || []);
+        ctx.stroke();
+      }
+
+      function drawDot(x, y, r, fillColor, strokeColor = null, strokeW = 1) {
+        ctx.beginPath();
+        ctx.arc(x, y, r, 0, Math.PI * 2);
+        if (fillColor) {
+          ctx.fillStyle = fillColor;
+          ctx.fill();
+        }
+        if (strokeColor) {
+          ctx.strokeStyle = strokeColor;
+          ctx.lineWidth = strokeW;
+          ctx.setLineDash([]);
+          ctx.stroke();
+        }
+      }
+
+      function drawIsoCap(P, wx, wy, wz, r, fillColor, strokeColor, strokeW) {
+        const pts = capUnit.map((q) => P(wx + q.u * r, wy + q.v * r, wz));
+        ctx.beginPath();
+        ctx.moveTo(pts[0][0], pts[0][1]);
+        for (let i = 1; i < pts.length; i++) ctx.lineTo(pts[i][0], pts[i][1]);
+        ctx.closePath();
+        if (fillColor) {
+          ctx.fillStyle = fillColor;
+          ctx.fill();
+        }
+        if (strokeColor) {
+          ctx.strokeStyle = strokeColor;
+          ctx.lineWidth = strokeW;
+          ctx.setLineDash([]);
+          ctx.stroke();
+        }
+      }
+
+      function computeOutwardNormal(x, y, z, gx, gy, gz, gMag) {
+        if (gMag > 1e-3) {
+          let nx = gx / gMag, ny = gy / gMag, nz = gz / gMag;
+          const dot = nx * x + ny * y + nz * z;
+          if (dot < -0.02) {
+            nx = -nx; ny = -ny; nz = -nz;
+          } else if (Math.abs(dot) <= 0.02 && nz < 0) {
+            nx = -nx; ny = -ny; nz = -nz;
+          }
+          return [nx, ny, nz];
+        }
+        const rLen = Math.hypot(x, y, z);
+        if (rLen > 1e-3) return [x / rLen, y / rLen, z / rLen];
+        return [0, 0, 1];
+      }
+
+      function render(dt = 0) {
+        const rect = stage.getBoundingClientRect();
+        if (!rect.width || !rect.height) return false;
+        const dpr = Math.min(win.devicePixelRatio || 1, 2);
+        const cw = Math.round(rect.width * dpr);
+        const ch = Math.round(rect.height * dpr);
+        if (cw !== lastW || ch !== lastH || dpr !== lastDpr) {
+          canvas.width = cw;
+          canvas.height = ch;
+          lastW = cw;
+          lastH = ch;
+          lastDpr = dpr;
+        }
+
+        const cam = makeCam();
+        const { P, depthOf, front, unprojPlane } = cam;
+        const { ground, ink, muted, line } = themeColors;
+        const yv = clamp(yVis.x, 0, 1);
+        const zv = clamp(zVis.x, 0, 1);
+        const pz = platZS.x;
+        const amp = waveAmp.x;
+        const step = 2 / (N - 1);
+
+        ctx.save();
+        ctx.setTransform(cw / 400, 0, 0, ch / 320, 0, 0);
+        ctx.clearRect(0, 0, 400, 320);
+        ctx.lineCap = "round";
+        ctx.lineJoin = "round";
+
+        // 1. Rounded isometric plinth bed (consistent across 1D, 2D, and 3D)
+        const { sil, crease } = prism(P, front, pr, pi, pz - PB, pz);
+        const silPath = new Path2D(sil);
+        ctx.fillStyle = ground;
+        ctx.fill(silPath);
+        ctx.strokeStyle = muted;
+        ctx.lineWidth = 1.05;
+        ctx.setLineDash([]);
+        ctx.stroke(silPath);
+
+        ctx.strokeStyle = line;
+        ctx.lineWidth = 0.8;
+        ctx.stroke(new Path2D(crease));
+        ctx.stroke(new Path2D(poly(ringAt(P, bedRing, pz))));
+
+        // 2. Quadrant grids & coordinate axes
+        const ticks = [-1, -0.5, 0.5, 1];
+        if (yv > 0.04 && zv < 0.95) {
+          // 2D four-quadrant grid lying on plinth top z = pz
+          ctx.globalAlpha = yv * (1 - zv);
+          for (const u of ticks) {
+            drawLine(P(u * R_BED, -R_BED, pz), P(u * R_BED, R_BED, pz), line, 0.7);
+            drawLine(P(-R_BED, u * R_BED, pz), P(R_BED, u * R_BED, pz), line, 0.7);
+          }
+          ctx.globalAlpha = 1;
+        }
+
+        if (zv > 0.04) {
+          // 3D three-quadrant reference planes around world origin (0,0,0)
+          ctx.globalAlpha = zv * 0.82;
+          const qSteps = [0.25, 0.5, 0.75, 1];
+          for (const u of qSteps) {
+            drawLine(P(u * R_BED, 0, 0), P(u * R_BED, R_BED, 0), line, 0.65);
+            drawLine(P(0, u * R_BED, 0), P(R_BED, u * R_BED, 0), line, 0.65);
+            drawLine(P(0, u * R_BED, -R_BED), P(0, u * R_BED, R_BED), line, 0.65);
+            drawLine(P(u * R_BED, 0, -R_BED), P(u * R_BED, 0, R_BED), line, 0.65);
+          }
+          for (const u of ticks) {
+            drawLine(P(0, 0, u * R_BED), P(0, R_BED, u * R_BED), line, 0.65);
+            drawLine(P(0, 0, u * R_BED), P(R_BED, 0, u * R_BED), line, 0.65);
+          }
+          ctx.globalAlpha = 1;
+        }
+
+        // Axes: in 1D/2D they sit on the plinth (z = pz); in 3D they sit at world z = 0
+        const axZ = lerp(pz, 0, zv);
+        const origin = P(0, 0, axZ);
+        const axExt = R_BED * 1.07;
+
+        // X axis
+        drawLine(P(-axExt, 0, axZ), origin, muted, 1.0, [3, 3]);
+        drawLine(origin, P(axExt, 0, axZ), ink, 1.15);
+        drawDot(...P(axExt, 0, axZ), 1.9, ink);
+
+        // Y axis
+        if (yv > 0.03) {
+          ctx.globalAlpha = yv;
+          drawLine(P(0, -axExt, axZ), origin, muted, 1.0, [3, 3]);
+          drawLine(origin, P(0, axExt, axZ), ink, 1.15);
+          drawDot(...P(0, axExt, axZ), 1.9, ink);
+          ctx.globalAlpha = 1;
+        }
+
+        // Z axis (strictly vertical; plus dashed plumb line down to plinth center)
+        if (zv > 0.03) {
+          ctx.globalAlpha = zv;
+          drawLine(P(0, 0, pz), P(0, 0, -R_BED), line, 0.8, [2.5, 2.5]);
+          drawLine(P(0, 0, -axExt), origin, ink, 1.1);
+          drawLine(origin, P(0, 0, axExt), ink, 1.25);
+          drawDot(...P(0, 0, axExt), 2.1, ink);
+          ctx.globalAlpha = 1;
+        }
+
+        // 3. Build 1D / 2D / 3D sample items & update per-pin springs
+        const items = [];
+        let pinsMoving = false;
+        const hoverWorld = hoverPt && !dragging && dim < 3 ? unprojPlane(hoverPt[0], hoverPt[1], pz) : null;
+        const hx = hoverWorld ? hoverWorld[0] / R_BED : NaN;
+        const hy = hoverWorld ? hoverWorld[1] / R_BED : NaN;
+        const hoverOnBed = hoverWorld && Math.abs(hx) <= 1.25 && Math.abs(hy) <= 1.25;
+
+        if (validFormula) {
+          if (dim === 1) {
+            const count = N * 2 - 1;
+            const rawVals = [];
+            let lo = Infinity, hi = -Infinity;
+            for (let i = 0; i < count; i++) {
+              const x = (i / (count - 1)) * 2 - 1;
+              const v = evalField(x, 0, 0, phase, amp);
+              rawVals.push({ x, v });
+              if (Number.isFinite(v)) {
+                if (v < lo) lo = v;
+                if (v > hi) hi = v;
+              }
+            }
+            if (!Number.isFinite(lo) || !Number.isFinite(hi)) { lo = -1; hi = 1; }
+            if (Math.abs(hi - lo) < 1e-4) { lo -= 1; hi += 1; }
+            const step1 = 2 / (count - 1);
+
+            for (let i = 0; i < count; i++) {
+              const { x, v } = rawVals[i];
+              if (!Number.isFinite(v)) continue;
+              let baseH = 0;
+              if (compiled.mode === "implicit") {
+                const strength = clamp(1 - Math.abs(v) / (step1 * 1.1), 0, 1);
+                baseH = strength * 26;
+              } else {
+                baseH = clamp((v - lo) / (hi - lo), 0, 1) * 26;
+              }
+              let lift = 0;
+              if (hoverOnBed) {
+                const d = Math.hypot(x - hx, hy);
+                if (d < 0.56) lift = 16 * Math.exp(-2.6 * (d / 0.56) ** 2);
+              }
+              const sp = getPinSpring(`1:${i}`, baseH);
+              sp.t = baseH + lift;
               if (dt > 0 && stepS(sp, dt)) pinsMoving = true;
-              const wx = wx0 + nx * sp.x;
-              const wy = wy0 + ny * sp.x;
-              const wz = wz0 + nz * sp.x;
-              const pt = P(wx, wy, wz);
+              const wx = x * R_BED;
+              const basePt = P(wx, 0, pz);
+              const topPt = P(wx, 0, pz + sp.x);
               items.push({
-                kind: "3d", x, y, z, val: compiled.evalZ ? (z - val) : val,
-                wx, wy, wz, p0, pt, sx: pt[0], sy: pt[1],
-                disp: sp.x, depth: depthOf(wx, wy, wz), active: strength,
+                kind: "1d", x, y: 0, z: 0, val: v, wx, wy: 0, h: sp.x,
+                basePt, topPt, sx: topPt[0], sy: topPt[1],
+                depth: depthOf(wx, 0, pz + sp.x), active: clamp(sp.x / 28, 0, 1),
               });
+            }
+          } else if (dim === 2) {
+            const band = step * 0.62;
+            for (let i = 0; i < N; i++) {
+              const x = i * step - 1;
+              for (let j = 0; j < N; j++) {
+                const y = j * step - 1;
+                const { val, dist } = evalNormDist(x, y, 0, phase, amp);
+                if (!Number.isFinite(val)) continue;
+                const strength = clamp(1 - dist / band, 0, 1);
+                const baseH = strength * 24;
+                let lift = 0;
+                if (hoverOnBed) {
+                  const d = Math.hypot(x - hx, y - hy);
+                  if (d < 0.58) lift = 18 * Math.exp(-2.5 * (d / 0.58) ** 2);
+                }
+                const sp = getPinSpring(`2:${i},${j}`, baseH);
+                sp.t = baseH + lift;
+                if (dt > 0 && stepS(sp, dt)) pinsMoving = true;
+                const wx = x * R_BED, wy = y * R_BED;
+                const basePt = P(wx, wy, pz);
+                const topPt = P(wx, wy, pz + sp.x);
+                items.push({
+                  kind: "2d", x, y, z: 0, val: compiled.evalY ? (y - val) : val,
+                  wx, wy, h: sp.x, basePt, topPt, sx: topPt[0], sy: topPt[1],
+                  depth: depthOf(wx, wy, pz + sp.x), active: strength,
+                });
+              }
+            }
+          } else {
+            // 3D voxel space: radial / surface-normal outward expansion tested on static rest positions (Rule 01)
+            const band = step * 0.62;
+            for (let i = 0; i < N; i++) {
+              const x = i * step - 1;
+              for (let j = 0; j < N; j++) {
+                const y = j * step - 1;
+                for (let k = 0; k < N; k++) {
+                  const z = k * step - 1;
+                  const { val, dist, gx, gy, gz, gMag } = evalNormDist(x, y, z, phase, amp);
+                  if (!Number.isFinite(val)) continue;
+                  const strength = clamp(1 - dist / band, 0, 1);
+                  if (strength <= 0.04) continue;
+                  const [nx, ny, nz] = computeOutwardNormal(x, y, z, gx, gy, gz, gMag);
+                  const wx0 = x * R_BED, wy0 = y * R_BED, wz0 = z * R_BED;
+                  const p0 = P(wx0, wy0, wz0);
+                  let dispTarget = 0;
+                  if (hoverPt && !dragging) {
+                    const ds = Math.hypot(p0[0] - hoverPt[0], p0[1] - hoverPt[1]);
+                    if (ds < 52) dispTarget = 16 * Math.exp(-2.4 * (ds / 52) ** 2);
+                  }
+                  const sp = getPinSpring(`3:${i},${j},${k}`, 0);
+                  sp.t = dispTarget;
+                  if (dt > 0 && stepS(sp, dt)) pinsMoving = true;
+                  const wx = wx0 + nx * sp.x;
+                  const wy = wy0 + ny * sp.x;
+                  const wz = wz0 + nz * sp.x;
+                  const pt = P(wx, wy, wz);
+                  items.push({
+                    kind: "3d", x, y, z, val: compiled.evalZ ? (z - val) : val,
+                    wx, wy, wz, p0, pt, sx: pt[0], sy: pt[1],
+                    disp: sp.x, depth: depthOf(wx, wy, wz), active: strength,
+                  });
+                }
+              }
             }
           }
         }
-      }
-    }
 
-    // 4. Find probed pin / voxel (using static position in 3D, bed projection in 1D/2D)
-    probed = null;
-    if (hoverPt && !dragging && items.length) {
-      if (dim < 3 && hoverOnBed) {
-        let bestD = Infinity;
+        // 4. Find probed pin / voxel (using static position in 3D, bed projection in 1D/2D)
+        probed = null;
+        if (hoverPt && !dragging && items.length) {
+          if (dim < 3 && hoverOnBed) {
+            let bestD = Infinity;
+            for (const it of items) {
+              const d = Math.hypot(it.x - hx, it.y - hy);
+              if (d < bestD) { bestD = d; probed = it; }
+            }
+          } else if (dim === 3) {
+            let bestD = 24;
+            for (const it of items) {
+              const d = Math.hypot(it.p0[0] - hoverPt[0], it.p0[1] - hoverPt[1]);
+              if (d < bestD) { bestD = d; probed = it; }
+            }
+          }
+        }
+
+        // 5. Update corner readout
+        const fmt = (n) => (Math.abs(n) < 0.005 ? "0.00" : n.toFixed(2));
+        if (!validFormula) {
+          read.textContent = `${dim}D · invalid`;
+        } else if (probed) {
+          if (dim === 1) read.textContent = `1D (${fmt(probed.x)}) = ${fmt(probed.val)}`;
+          else if (dim === 2) read.textContent = `2D (${fmt(probed.x)}, ${fmt(probed.y)})`;
+          else read.textContent = `3D (${fmt(probed.x)}, ${fmt(probed.y)}, ${fmt(probed.z)})`;
+        } else {
+          read.textContent = playing ? `${dim}D · wave` : `${dim}D · rest`;
+        }
+
+        // 6. Subtle floor dots on the 3D plinth top z = pz
+        if (dim === 3 && items.length) {
+          ctx.globalAlpha = 0.48;
+          for (const it of items) {
+            if (it.active < 0.35) continue;
+            const sh = P(it.wx, it.wy, pz);
+            drawDot(sh[0], sh[1], 1.1, line);
+          }
+          ctx.globalAlpha = 1;
+        }
+
+        // 7. Draw back-to-front (Painter's algorithm)
+        items.sort((a, b) => a.depth - b.depth);
+        const pinScale = clamp(12 / (N - 1), 1.0, 2.2);
+        const capR = clamp(pinScale * 2.1, 2.1, 4.4);
+        const dotR = clamp(pinScale * 0.95, 1.0, 2.0);
+        const baseCap3 = clamp((13 - N) * 0.25 + 2.6, 2.5, 4.8);
+
         for (const it of items) {
-          const d = Math.hypot(it.x - hx, it.y - hy);
-          if (d < bestD) { bestD = d; probed = it; }
+          const isHot = it === probed;
+          if (it.kind === "1d" || it.kind === "2d") {
+            if (it.h > 1.8) {
+              drawLine(it.basePt, it.topPt, muted, 0.9, [2.2, 2.2]);
+            }
+            const high = it.h >= 12;
+            if (it.h >= 2.2 || isHot) {
+              const stroke = isHot ? ink : high ? ink : muted;
+              const sw = isHot ? 1.45 : high ? 0.95 : 0.75;
+              drawIsoCap(P, it.wx, it.wy, pz + it.h, isHot ? capR + 0.6 : capR, ground, stroke, sw);
+            }
+            const dCol = isHot ? ink : (it.h >= 2.2 || it.active > 0.25) ? muted : line;
+            drawIsoCap(P, it.wx, it.wy, pz + it.h, isHot ? dotR + 0.3 : dotR, dCol, null, 0);
+          } else {
+            // 3D voxel node: outward stem when expanded, crisp monochrome ring
+            if (it.disp > 1.0) {
+              drawLine(it.p0, it.pt, muted, 0.95, [2.2, 2.2]);
+            }
+            const expandBoost = clamp(it.disp / 16, 0, 1);
+            const rCap = isHot
+              ? baseCap3 + 1.3
+              : baseCap3 * (0.64 + 0.36 * it.active + 0.22 * expandBoost);
+            const strong = isHot || it.active > 0.58 || expandBoost > 0.45;
+            drawDot(it.sx, it.sy, rCap, ground, strong ? ink : muted, isHot ? 1.6 : strong ? 1.05 : 0.75);
+            drawDot(it.sx, it.sy, rCap * 0.44, strong ? ink : muted);
+          }
         }
-      } else if (dim === 3) {
-        let bestD = 24;
-        for (const it of items) {
-          const d = Math.hypot(it.p0[0] - hoverPt[0], it.p0[1] - hoverPt[1]);
-          if (d < bestD) { bestD = d; probed = it; }
+
+        ctx.restore();
+        dirty = false;
+        return pinsMoving;
+      }
+
+      const B = register(stage, (dt) => {
+        let moving = false;
+        if (stepS(yVis, dt)) moving = true;
+        if (stepS(zVis, dt)) moving = true;
+        if (stepS(azS, dt)) moving = true;
+        if (stepS(elS, dt)) moving = true;
+        if (stepS(scaleS, dt)) moving = true;
+        if (stepS(cyS, dt)) moving = true;
+        if (stepS(platZS, dt)) moving = true;
+        if (stepS(waveAmp, dt)) moving = true;
+        if (playing || waveAmp.x > 0.004) {
+          phase += dt * 2.3;
+          moving = true;
+        }
+        if (moving || dirty) {
+          if (render(dt)) moving = true;
+        }
+        return moving;
+      });
+      bag.add(B.unregister);
+
+      // Observe theme & resize changes
+      const mo = new MutationObserver(() => { readTheme(); dirty = true; B.wake(); });
+      mo.observe(doc.documentElement, { attributes: true, attributeFilter: ["data-theme", "class"] });
+      bag.add(() => mo.disconnect());
+
+      if (typeof ResizeObserver !== "undefined") {
+        const ro = new ResizeObserver(() => { dirty = true; B.wake(); });
+        ro.observe(stage);
+        bag.add(() => ro.disconnect());
+      }
+
+      // Pointer probing + orthonormal 3D drag-orbit
+      const onUp = () => {
+        if (dragging) {
+          dragging = false;
+          dragLast = null;
+          dirty = true;
+          B.wake();
+        }
+      };
+      win.addEventListener("pointerup", onUp);
+      bag.add(() => win.removeEventListener("pointerup", onUp));
+
+      bag.add(pointer(stage, {
+        down: (pt) => {
+          if (dim === 3) { dragging = true; dragLast = pt; }
+          hoverPt = pt;
+          dirty = true;
+          B.wake();
+        },
+        move: (pt) => {
+          if (dragging && dragLast && dim === 3) {
+            azS.t -= (pt[0] - dragLast[0]) * 0.012;
+            elS.t = clamp(elS.t + (pt[1] - dragLast[1]) * 0.009, 14 * Math.PI / 180, 62 * Math.PI / 180);
+            dragLast = pt;
+          }
+          hoverPt = pt;
+          dirty = true;
+          B.wake();
+        },
+        leave: () => {
+          dragging = false;
+          dragLast = null;
+          hoverPt = null;
+          dirty = true;
+          B.wake();
+        },
+      }));
+
+      function syncCameraTargets() {
+        yVis.t = dim >= 2 ? 1 : 0;
+        zVis.t = dim >= 3 ? 1 : 0;
+        scaleS.t = dim === 3 ? 1.18 : 1.46;
+        cyS.t = dim === 3 ? 152 : 172;
+        platZS.t = dim === 3 ? -64 : 0;
+        if (dim < 3) {
+          azS.t = DEFAULT_AZ;
+          elS.t = DEFAULT_EL;
         }
       }
-    }
 
-    // 5. Update corner readout
-    const fmt = (n) => (Math.abs(n) < 0.005 ? "0.00" : n.toFixed(2));
-    if (!validFormula) {
-      read.textContent = `${dim}D · invalid`;
-    } else if (probed) {
-      if (dim === 1) read.textContent = `1D (${fmt(probed.x)}) = ${fmt(probed.val)}`;
-      else if (dim === 2) read.textContent = `2D (${fmt(probed.x)}, ${fmt(probed.y)})`;
-      else read.textContent = `3D (${fmt(probed.x)}, ${fmt(probed.y)}, ${fmt(probed.z)})`;
-    } else {
-      read.textContent = playing ? `${dim}D · wave` : `${dim}D · rest`;
-    }
-
-    // 6. Subtle floor dots on the 3D plinth top z = pz
-    if (dim === 3 && items.length) {
-      ctx.globalAlpha = 0.48;
-      for (const it of items) {
-        if (it.active < 0.35) continue;
-        const sh = P(it.wx, it.wy, pz);
-        drawDot(sh[0], sh[1], 1.1, line);
+      function findMatchingPreset(expr) {
+        const norm = String(expr || "").trim().replace(/\s+/g, " ");
+        return Object.keys(PRESET_MAP).find(
+          (k) => PRESET_MAP[k].dim === dim && PRESET_MAP[k].expr.replace(/\s+/g, " ") === norm
+        ) || "";
       }
-      ctx.globalAlpha = 1;
-    }
 
-    // 7. Draw back-to-front (Painter's algorithm)
-    items.sort((a, b) => a.depth - b.depth);
-    const pinScale = clamp(12 / (N - 1), 1.0, 2.2);
-    const capR = clamp(pinScale * 2.1, 2.1, 4.4);
-    const dotR = clamp(pinScale * 0.95, 1.0, 2.0);
-    const baseCap3 = clamp((13 - N) * 0.25 + 2.6, 2.5, 4.8);
-
-    for (const it of items) {
-      const isHot = it === probed;
-      if (it.kind === "1d" || it.kind === "2d") {
-        if (it.h > 1.8) {
-          drawLine(it.basePt, it.topPt, muted, 0.9, [2.2, 2.2]);
+      function applyFormula(newExpr) {
+        exprText = String(newExpr || "").trim();
+        try {
+          compiled = compileForDimension(exprText, dim);
+          validFormula = true;
+          dirty = true;
+          B.wake();
+          return { preset: findMatchingPreset(exprText) };
+        } catch (err) {
+          validFormula = false;
+          dirty = true;
+          B.wake();
+          throw err;
         }
-        const high = it.h >= 12;
-        if (it.h >= 2.2 || isHot) {
-          const stroke = isHot ? ink : high ? ink : muted;
-          const sw = isHot ? 1.45 : high ? 0.95 : 0.75;
-          drawIsoCap(P, it.wx, it.wy, pz + it.h, isHot ? capR + 0.6 : capR, ground, stroke, sw);
-        }
-        const dCol = isHot ? ink : (it.h >= 2.2 || it.active > 0.25) ? muted : line;
-        drawIsoCap(P, it.wx, it.wy, pz + it.h, isHot ? dotR + 0.3 : dotR, dCol, null, 0);
-      } else {
-        // 3D voxel node: outward stem when expanded, crisp monochrome ring
-        if (it.disp > 1.0) {
-          drawLine(it.p0, it.pt, muted, 0.95, [2.2, 2.2]);
-        }
-        const expandBoost = clamp(it.disp / 16, 0, 1);
-        const rCap = isHot
-          ? baseCap3 + 1.3
-          : baseCap3 * (0.64 + 0.36 * it.active + 0.22 * expandBoost);
-        const strong = isHot || it.active > 0.58 || expandBoost > 0.45;
-        drawDot(it.sx, it.sy, rCap, ground, strong ? ink : muted, isHot ? 1.6 : strong ? 1.05 : 0.75);
-        drawDot(it.sx, it.sy, rCap * 0.44, strong ? ink : muted);
       }
-    }
 
-    ctx.restore();
-    dirty = false;
-    return pinsMoving;
-  }
-
-  const B = register(stage, (dt) => {
-    let moving = false;
-    if (stepS(yVis, dt)) moving = true;
-    if (stepS(zVis, dt)) moving = true;
-    if (stepS(azS, dt)) moving = true;
-    if (stepS(elS, dt)) moving = true;
-    if (stepS(scaleS, dt)) moving = true;
-    if (stepS(cyS, dt)) moving = true;
-    if (stepS(platZS, dt)) moving = true;
-    if (stepS(waveAmp, dt)) moving = true;
-    if (playing || waveAmp.x > 0.004) {
-      phase += dt * 2.3;
-      moving = true;
-    }
-    if (moving || dirty) {
-      if (render(dt)) moving = true;
-    }
-    return moving;
-  });
-  bag.add(B.unregister);
-
-  // Observe theme & resize changes
-  const mo = new MutationObserver(() => { readTheme(); dirty = true; B.wake(); });
-  mo.observe(doc.documentElement, { attributes: true, attributeFilter: ["data-theme", "class"] });
-  bag.add(() => mo.disconnect());
-
-  if (typeof ResizeObserver !== "undefined") {
-    const ro = new ResizeObserver(() => { dirty = true; B.wake(); });
-    ro.observe(stage);
-    bag.add(() => ro.disconnect());
-  }
-
-  // Pointer probing + orthonormal 3D drag-orbit
-  const onUp = () => {
-    if (dragging) {
-      dragging = false;
-      dragLast = null;
-      dirty = true;
-      B.wake();
-    }
-  };
-  win.addEventListener("pointerup", onUp);
-  bag.add(() => win.removeEventListener("pointerup", onUp));
-
-  bag.add(pointer(stage, {
-    down: (pt) => {
-      if (dim === 3) { dragging = true; dragLast = pt; }
-      hoverPt = pt;
-      dirty = true;
-      B.wake();
-    },
-    move: (pt) => {
-      if (dragging && dragLast && dim === 3) {
-        azS.t -= (pt[0] - dragLast[0]) * 0.012;
-        elS.t = clamp(elS.t + (pt[1] - dragLast[1]) * 0.009, 14 * Math.PI / 180, 62 * Math.PI / 180);
-        dragLast = pt;
-      }
-      hoverPt = pt;
-      dirty = true;
-      B.wake();
-    },
-    leave: () => {
-      dragging = false;
-      dragLast = null;
-      hoverPt = null;
-      dirty = true;
-      B.wake();
-    },
-  }));
-
-  function syncCameraTargets() {
-    yVis.t = dim >= 2 ? 1 : 0;
-    zVis.t = dim >= 3 ? 1 : 0;
-    scaleS.t = dim === 3 ? 1.18 : 1.46;
-    cyS.t = dim === 3 ? 152 : 172;
-    platZS.t = dim === 3 ? -64 : 0;
-    if (dim < 3) {
-      azS.t = DEFAULT_AZ;
-      elS.t = DEFAULT_EL;
-    }
-  }
-
-  function findMatchingPreset(expr) {
-    const norm = String(expr || "").trim().replace(/\s+/g, " ");
-    return Object.keys(PRESET_MAP).find(
-      (k) => PRESET_MAP[k].dim === dim && PRESET_MAP[k].expr.replace(/\s+/g, " ") === norm
-    ) || "";
-  }
-
-  function applyFormula(newExpr) {
-    exprText = String(newExpr || "").trim();
-    try {
-      compiled = compileForDimension(exprText, dim);
-      validFormula = true;
-      dirty = true;
-      B.wake();
-      return { preset: findMatchingPreset(exprText) };
-    } catch (err) {
-      validFormula = false;
-      dirty = true;
-      B.wake();
-      throw err;
-    }
-  }
-
-  function setDimension(nextDim) {
-    const clamped = clamp(Math.round(Number(nextDim)), 1, 3);
-    if (clamped === dim) return { sync: { dim } };
-    const wasPreset = Boolean(findMatchingPreset(exprText));
-    dim = clamped;
-    pinSprings.clear();
-    syncCameraTargets();
-
-    if (wasPreset) {
-      exprText = DIM_DEFAULTS[dim];
-      compiled = compileForDimension(exprText, dim);
-      validFormula = true;
-      dirty = true;
-      B.wake();
-      return { sync: { dim, formula: exprText, preset: findMatchingPreset(exprText) } };
-    }
-
-    try {
-      compiled = compileForDimension(exprText, dim);
-      validFormula = true;
-      dirty = true;
-      B.wake();
-      return { sync: { dim, preset: findMatchingPreset(exprText) } };
-    } catch (err) {
-      validFormula = false;
-      dirty = true;
-      B.wake();
-      const e = new Error(err.message);
-      e.sync = { dim, preset: "" };
-      throw e;
-    }
-  }
-
-  function setPlaying(on) {
-    playing = Boolean(on);
-    waveAmp.t = playing ? 1 : 0;
-    dirty = true;
-    B.wake();
-  }
-
-  function resetView() {
-    azS.t = DEFAULT_AZ;
-    elS.t = DEFAULT_EL;
-    dirty = true;
-    B.wake();
-  }
-
-  syncCameraTargets();
-  render(0);
-
-  return {
-    set(v) {
-      const nextN = clamp(Math.round(v), 5, 13);
-      if (nextN === N) return;
-      N = nextN;
-      pinSprings.clear();
-      dirty = true;
-      B.wake();
-    },
-    setParam(key, val) {
-      if (key === "dim") return setDimension(val);
-      if (key === "preset" && PRESET_MAP[val]) {
-        const p = PRESET_MAP[val];
-        const prevDim = dim;
-        dim = p.dim;
-        if (prevDim !== dim) pinSprings.clear();
+      function setDimension(nextDim) {
+        const clamped = clamp(Math.round(Number(nextDim)), 1, 3);
+        if (clamped === dim) return { sync: { dim } };
+        const wasPreset = Boolean(findMatchingPreset(exprText));
+        dim = clamped;
+        pinSprings.clear();
         syncCameraTargets();
-        exprText = p.expr;
-        compiled = compileForDimension(exprText, dim);
-        validFormula = true;
+
+        if (wasPreset) {
+          exprText = DIM_DEFAULTS[dim];
+          compiled = compileForDimension(exprText, dim);
+          validFormula = true;
+          dirty = true;
+          B.wake();
+          return { sync: { dim, formula: exprText, preset: findMatchingPreset(exprText) } };
+        }
+
+        try {
+          compiled = compileForDimension(exprText, dim);
+          validFormula = true;
+          dirty = true;
+          B.wake();
+          return { sync: { dim, preset: findMatchingPreset(exprText) } };
+        } catch (err) {
+          validFormula = false;
+          dirty = true;
+          B.wake();
+          const e = new Error(err.message);
+          e.sync = { dim, preset: "" };
+          throw e;
+        }
+      }
+
+      function setPlaying(on) {
+        playing = Boolean(on);
+        waveAmp.t = playing ? 1 : 0;
         dirty = true;
         B.wake();
-        return { sync: { dim, formula: exprText } };
       }
-      if (key === "formula") {
-        const res = applyFormula(val);
-        return { sync: { preset: res.preset } };
-      }
-      return null;
-    },
-    setPlaying,
-    resetView,
-    getState: () => ({ dim, expr: exprText, presets: PRESET_MAP, defaults: DIM_DEFAULTS }),
-    destroy: bag.dispose,
-  };
-}
 
-hairline({
-  name: "pin-matrix-plot",
-  means: "A monochrome 1D/2D/3D voxel space plotter with dynamic quadrant planes, formula dimension checks, and wave play mode.",
-  rules: [1, 3, 4, 5, 6, 9],
-  range: [5, 9, 13],
-  tour: [[142, 175], [200, 142], [258, 175], null],
-  controls: [
-    { key: "intensity", label: "density", type: "range", min: 0, max: 1, step: 0.125, default: 0.5 },
-    { key: "dim", label: "dimension", type: "stepper", min: 1, max: 3, step: 1, default: 3, labels: { 1: "1D (X)", 2: "2D (X,Y)", 3: "3D (X,Y,Z)" } },
-    { key: "preset", label: "preset", type: "select", options: ["1d-wave", "2d-circle", "2d-sine", "3d-sphere", "3d-torus", "3d-ripple", "3d-saddle"], default: "3d-sphere" },
-    { key: "formula", label: "f =", type: "text", default: "x^2 + y^2 + z^2 = 0.62", placeholder: "x^2 + y^2 + z^2 = 0.62" },
-  ],
-  mount,
-});
-</script>
+      function resetView() {
+        azS.t = DEFAULT_AZ;
+        elS.t = DEFAULT_EL;
+        dirty = true;
+        B.wake();
+      }
+
+      syncCameraTargets();
+      render(0);
+
+      return {
+        set(v) {
+          const nextN = clamp(Math.round(v), 5, 13);
+          if (nextN === N) return;
+          N = nextN;
+          pinSprings.clear();
+          dirty = true;
+          B.wake();
+        },
+        setParam(key, val) {
+          if (key === "dim") return setDimension(val);
+          if (key === "preset" && PRESET_MAP[val]) {
+            const p = PRESET_MAP[val];
+            const prevDim = dim;
+            dim = p.dim;
+            if (prevDim !== dim) pinSprings.clear();
+            syncCameraTargets();
+            exprText = p.expr;
+            compiled = compileForDimension(exprText, dim);
+            validFormula = true;
+            dirty = true;
+            B.wake();
+            return { sync: { dim, formula: exprText } };
+          }
+          if (key === "formula") {
+            const res = applyFormula(val);
+            return { sync: { preset: res.preset } };
+          }
+          return null;
+        },
+        setPlaying,
+        resetView,
+        getState: () => ({ dim, expr: exprText, presets: PRESET_MAP, defaults: DIM_DEFAULTS }),
+        destroy: bag.dispose,
+      };
+    }
+
+    hairline({
+      name: "pin-matrix-plot",
+      means: "A monochrome 1D/2D/3D voxel space plotter with dynamic quadrant planes, formula dimension checks, and wave play mode.",
+      rules: [1, 3, 4, 5, 6, 9],
+      range: [5, 9, 13],
+      tour: [[142, 175], [200, 142], [258, 175], null],
+      controls: [
+        { key: "intensity", label: "density", type: "range", min: 0, max: 1, step: 0.125, default: 0.5 },
+        { key: "dim", label: "dimension", type: "stepper", min: 1, max: 3, step: 1, default: 3, labels: { 1: "1D (X)", 2: "2D (X,Y)", 3: "3D (X,Y,Z)" } },
+        { key: "preset", label: "preset", type: "select", options: ["1d-wave", "2d-circle", "2d-sine", "3d-sphere", "3d-torus", "3d-ripple", "3d-saddle"], default: "3d-sphere" },
+        { key: "formula", label: "f =", type: "text", default: "x^2 + y^2 + z^2 = 0.62", placeholder: "x^2 + y^2 + z^2 = 0.62" },
+      ],
+      mount,
+    });
+  </script>
 </body>
+
 </html>
